@@ -129,6 +129,12 @@ tr.active{background:#00d4ff08;border-left:4px solid var(--cyan);}
 .bay-btn:hover{background:#00d4ff22;}
 .bay-btn:disabled{opacity:.5;cursor:not-allowed;}
 .bay-btn.danger{border-color:var(--red);background:#ff3d3d12;color:var(--red);}
+.slot-progress{margin-top:10px;margin-bottom:8px;}
+.slot-progress-label{font-size:10px;color:var(--muted);margin-bottom:4px;display:flex;justify-content:space-between;}
+.slot-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.slot-metric{background:var(--panel2);padding:6px;border-radius:6px;font-size:10px;border:1px solid var(--border);}
+.slot-metric .k{color:var(--muted);margin-bottom:3px;}
+.slot-metric .v{font-family:var(--mono);font-weight:600;}
 
 /* MULTI-GANTT */
 .multi-gantt{display:flex;flex-direction:column;gap:12px;}
@@ -292,6 +298,7 @@ tr.active{background:#00d4ff08;border-left:4px solid var(--cyan);}
     <div class="control-card">
       <div class="tile-label">Operasyon Kontrol</div>
       <div class="tile-sub" style="margin-bottom:10px">Stand seçin → Uçuş atayın → Başlat</div>
+      <button class="btn btn-primary" onclick="startAllSlots()">▶ Simülasyonu Başlat (3 Stand)</button>
       <button class="btn btn-outline" onclick="resetOps()">↺ Sistemi Sıfırla</button>
 
       <div style="margin-top:20px;">
@@ -357,9 +364,9 @@ const HOLD_QUEUE = [];
 const HOLD_QUEUE_SET = new Set();
 const HIGH_RISK_CALLSIGNS = new Set(['PGT18J', 'PGT242']);
 const SLOTS = [
-  { standId: '201', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, co2: 0, delayCost: 0, targetTime: 0, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
-  { standId: '202', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, co2: 0, delayCost: 0, targetTime: 0, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
-  { standId: '203', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, co2: 0, delayCost: 0, targetTime: 0, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
+  { standId: '201', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, randomFactor: 1, co2: 0, delayCost: 0, targetTime: 0, queueNo: null, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
+  { standId: '202', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, randomFactor: 1, co2: 0, delayCost: 0, targetTime: 0, queueNo: null, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
+  { standId: '203', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, randomFactor: 1, co2: 0, delayCost: 0, targetTime: 0, queueNo: null, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
 ];
 
 const AC_DATA = {
@@ -414,16 +421,27 @@ function guessAcType(callsign, country) {
   return AIRLINE_AC[p3] || AIRLINE_AC[p2] || (country === 'Turkey' ? 'A21N' : 'B738');
 }
 
-function getOpsTemplate(ac) {
+function buildPaxProfile() {
+  return {
+    vip: Math.floor(Math.random() * 6), // 0-5
+    transit: 10 + Math.floor(Math.random() * 31), // 10-40
+    vipVehicleDelay: Math.random() < 0.22
+  };
+}
+
+function getOpsTemplate(ac, paxProfile = { vip: 0, transit: 0, vipVehicleDelay: false }) {
   const base = ac ? ac.base : 45;
   const isWide = ac && ac.body === 'wide';
+  const vipBoardingFactor = paxProfile.vip > 0 ? 0.9 : 1;
+  const vipDelayMin = paxProfile.vip > 0 && paxProfile.vipVehicleDelay ? 2 : 0;
+  const transferBaggageMin = paxProfile.transit > 20 ? 3 : 0;
   return [
     { id: 'baggage_out', name: 'Bagaj Boşaltma', target: isWide ? Math.round(base*0.18) : 12, team: '🧳 Saha' },
     { id: 'fuel', name: 'Yakıt İkmali', target: isWide ? Math.round(base*0.24) : 16, team: '🛠 Teknik' },
     { id: 'catering', name: 'İkram', target: isWide ? Math.round(base*0.22) : 14, team: '🧹 Temizlik' },
     { id: 'cleaning', name: 'Temizlik', target: isWide ? Math.round(base*0.28) : 18, team: '🧹 Temizlik' },
-    { id: 'baggage_in', name: 'Bagaj Yükleme', target: isWide ? Math.round(base*0.15) : 10, team: '🧳 Saha' },
-    { id: 'pax_in', name: 'Board (Yolcu Biniş)', target: isWide ? Math.round(base*0.12) : 8, team: '🧳 Saha', fuelBlock: true },
+    { id: 'baggage_in', name: 'Bagaj Yükleme', target: (isWide ? Math.round(base*0.15) : 10) + transferBaggageMin, team: '🧳 Saha' },
+    { id: 'pax_in', name: 'Board (Yolcu Biniş)', target: Math.max(4, Math.round((isWide ? Math.round(base*0.12) : 8) * vipBoardingFactor) + vipDelayMin), team: '🧳 Saha', fuelBlock: true },
     { id: 'pushback', name: 'Pushback & Taxi Clear', target: isWide ? 6 : 4, team: '🛠 Teknik', safetyCritical: true },
   ];
 }
@@ -538,8 +556,10 @@ function assignToBay(slotIdx, flightIdx) {
       log('ERROR', 'Flight already assigned to another stand.', 'warn'); return;
     }
     const ac = f.ac;
+    if (!f.paxProfile) f.paxProfile = buildPaxProfile();
     slot.flight = f;
-    slot.ops = getOpsTemplate(ac);
+    slot.queueNo = `Q-${String(flightIdx + 1).padStart(3, '0')}`;
+    slot.ops = getOpsTemplate(ac, f.paxProfile);
     slot.elapsed = 0;
     slot.totalTime = (ac ? ac.base : 45) * 60;
     slot.opTimers = {};
@@ -554,11 +574,39 @@ function assignToBay(slotIdx, flightIdx) {
       slot.totalTime += 120;
       log('SYSTEM', `${f.callsign} flagged as high delay risk (Code 18).`, 'warn');
     }
+    if (f.paxProfile.vip > 0 && f.paxProfile.vipVehicleDelay) {
+      if (!slot.delayCodes.includes(18)) slot.delayCodes.push(18);
+      slotLog(slotIdx, `VIP transfer vehicle delay detected (+2 min boarding).`, 'warn');
+    }
+    if (f.paxProfile.transit > 20) {
+      slotLog(slotIdx, '[ALERT] High Transit Pax Volume - Adjusting Ground Power Unit (GPU) timing.', 'warn');
+    }
     renderBays(); renderMultiGantt(); renderTable(); renderKpiAndFilo(); updateStats();
-    log('SYSTEM', `${f.callsign} assigned to Stand ${STAND_IDS[slotIdx]} (${slot.priority}).`, 'info');
+    slotLog(slotIdx, `Assigned to stand with route ${f.route || 'UNK-UNK'}.`, 'info');
   } catch (err) {
     log('ERROR', `Assignment failure: ${err.message}`, 'crit');
   }
+}
+
+function slotLog(slotIdx, message, type='info') {
+  const slot = SLOTS[slotIdx];
+  const callsign = slot?.flight?.callsign || 'UNKNOWN';
+  log(`${callsign} - Stand ${STAND_IDS[slotIdx]}`, message, type);
+}
+
+function startAllSlots() {
+  const selected = flights.slice(0, 3);
+  if (selected.length < 3) {
+    log('SYSTEM', 'Not enough flights for 3-slot simulation start.', 'warn');
+    return;
+  }
+  selected.forEach((_, idx) => {
+    if (!SLOTS[idx].flight) assignToBay(idx, idx);
+  });
+  [0,1,2].forEach(idx => {
+    if (SLOTS[idx].flight && !SLOTS[idx].running) startSlotOps(idx);
+  });
+  log('SYSTEM', '3-slot simulation started concurrently.', 'ok');
 }
 
 function enqueueFlight(flight) {
@@ -665,19 +713,20 @@ function startSlotOps(slotIdx) {
     slot.opTimers['fuel'].state = 'running';
     slot.opTimers['catering'].state = 'running';
     slot.running = true;
+    slot.randomFactor = 0.85 + Math.random() * 0.4;
     slot.startTime = globalElapsed;
     slot.targetTime = slot.totalTime;
-    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} Fueling commenced for ${slot.flight.callsign}.`, 'info');
-    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} Baggage offload commenced.`, 'info');
-    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} Catering commenced.`, 'info');
+    slotLog(slotIdx, 'Fueling started.', 'info');
+    slotLog(slotIdx, 'Baggage offload started.', 'info');
+    slotLog(slotIdx, 'Catering started.', 'info');
     if (Math.random() < 0.25) {
       slot.crisis.aog = Math.random() < 0.5 ? 'Teknik Form Eksikliği' : 'Lastik Değişimi';
-      log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} AOG event: ${slot.crisis.aog}.`, 'crit');
+      slotLog(slotIdx, `AOG event triggered: ${slot.crisis.aog}.`, 'crit');
     }
     if (!timer) { simSpeed = parseInt(document.getElementById('sim-speed').value) || 80; timer = setInterval(tick, 1000 / simSpeed); }
     if (windSpeed >= 18) document.getElementById('weather-alert').style.display = 'block';
     renderBays(); renderMultiGantt(); renderKpiAndFilo(); updateStats();
-    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} operation started for ${slot.flight.callsign}.`, 'ok');
+    slotLog(slotIdx, `Operation flow started (speed factor ${slot.randomFactor.toFixed(2)}x).`, 'ok');
   } catch (err) {
     log('ERROR', `Operation start failed: ${err.message}`, 'crit');
   }
@@ -716,6 +765,9 @@ function renderBays() {
     if (slot.crisis?.baggageRecon) crisisBadges.push('<span class="crisis-badge recon">Bagaj Uyuşmazlığı</span>');
     if (slot.crisis?.crewDelay) crisisBadges.push('<span class="crisis-badge crew">Ekip Gecikmesi</span>');
     const statusText = slot.running ? (slot.crisis?.aog && slot.ops.every(op => slot.opTimers[op.id]?.state === 'done') ? '⏳ Kalkış Onayı Bekleniyor' : '⏳ Çalışıyor') : '';
+    const progress = slot.totalTime ? Math.min(100, Math.round((slot.elapsed / slot.totalTime) * 100)) : 0;
+    const efficiency = slot.targetTime ? Math.max(0, Math.min(120, Math.round(100 - ((slot.elapsed - slot.targetTime) / slot.targetTime) * 100))) : 100;
+    const bottleneck = getBottleneck(slot);
     card.innerHTML = `
       <div class="bay-header">
         <span class="bay-title">Stand ${standId}</span>
@@ -726,7 +778,11 @@ function renderBays() {
         </div>
       </div>
       <div class="bay-flight">${f ? f.callsign + ' · ' + (ac?ac.label:'?') + ' · ' + airline : '<span class="bay-empty">Boş</span>'}</div>
+      ${f ? `<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Queue: ${slot.queueNo || 'Q-000'} | Route: ${f.route || 'UNK-UNK'}</div>` : ''}
+      ${f ? `<div style="font-size:11px;color:var(--text);margin-bottom:6px">Flight Info: Pax Profile: ${f.paxProfile?.vip ?? 0} VIP | ${f.paxProfile?.transit ?? 0} Transit</div>` : ''}
       ${f ? `<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Hedef: ${ac?ac.base:45} dk</div>` : ''}
+      ${f ? `<div class="slot-progress"><div class="slot-progress-label"><span>Operational Progress</span><span>${progress}%</span></div><div class="gantt-bar-bg"><div class="gantt-bar-fill ${slot.running?'running':progress===100?'done':''}" style="width:${progress}%"></div></div></div>` : ''}
+      ${f ? `<div class="slot-metrics"><div class="slot-metric"><div class="k">Efficiency Score</div><div class="v" style="color:${efficiency>=85?'var(--green)':efficiency>=65?'var(--amber)':'var(--red)'}">${efficiency}%</div></div><div class="slot-metric"><div class="k">Bottleneck</div><div class="v">${bottleneck}</div></div></div>` : ''}
       ${crisisBadges.length ? '<div style="margin-bottom:8px">' + crisisBadges.join(' ') + '</div>' : ''}
       ${slot.delayCodes?.length ? `<div style="font-size:9px;color:var(--red);margin-bottom:6px">IATA: ${slot.delayCodes.map(c=>c+' '+IATA_DELAY_CODES[c]).join(', ')}</div>` : ''}
       <div class="bay-actions">
@@ -835,7 +891,7 @@ function tick() {
     if (!slot.running) return;
     anyRunning = true;
     slot.elapsed++;
-    const effBonus = slot.speedBonus * stationOverdrive;
+    const effBonus = slot.speedBonus * stationOverdrive * slot.randomFactor;
     const fuelRunning = slot.opTimers['fuel']?.state === 'running';
     const paxInRunning = slot.opTimers['pax_in']?.state === 'running';
     if (fuelRunning && paxInRunning) {
@@ -848,8 +904,8 @@ function tick() {
     }
     if (slot.crisis.crewDelay) {
       slot._crewDelayTicks = (slot._crewDelayTicks || 0) + 1;
-      if (slot._crewDelayTicks === 1) log('KRİZ', `Stand ${STAND_IDS[si]} Uçuş ekibi (Cockpit/Cabin) transferi bekleniyor — Süreç durakladı`, 'warn');
-      if (slot._crewDelayTicks >= 45) { slot.crisis.crewDelay = false; slot._crewDelayTicks = 0; log('KRİZ', `Stand ${STAND_IDS[si]} Ekip transfer tamamlandı.`, 'ok'); }
+      if (slot._crewDelayTicks === 1) slotLog(si, 'Crew transfer delay detected. Process paused.', 'warn');
+      if (slot._crewDelayTicks >= 45) { slot.crisis.crewDelay = false; slot._crewDelayTicks = 0; slotLog(si, 'Crew transfer completed. Process resumed.', 'ok'); }
     } else slot._crewDelayTicks = 0;
     const pausedByCrew = slot.crisis.crewDelay && (slot._crewDelayTicks || 0) < 45;
     const alloc = allocateConcurrentResources(slot);
@@ -869,7 +925,7 @@ function tick() {
         }
         if (t.elapsed >= op.target * 60) {
           t.state = 'done';
-          log('SYSTEM', `Stand ${STAND_IDS[si]} step completed: ${op.name}.`, 'ok');
+          slotLog(si, `${op.name} completed.`, 'ok');
           if (op.id === 'baggage_out') slot.opTimers['cleaning'].state = 'running';
           if (op.id === 'cleaning') { slot.opTimers['baggage_in'].state = 'running'; slot.opTimers['pax_in'].state = 'running'; }
           if (op.id === 'baggage_in' || op.id === 'pax_in' || op.id === 'fuel') tryStartPushback(slot, si);
@@ -878,7 +934,7 @@ function tick() {
             slot._bagReconTriggered = true;
             slot.totalTime += 90;
             if (!slot.delayCodes.includes(31)) slot.delayCodes.push(31);
-            log('SYSTEM', `Stand ${STAND_IDS[si]} baggage reconciliation required (+90 sec).`, 'warn');
+            slotLog(si, 'Baggage reconciliation required (+90 sec).', 'warn');
           }
         }
       }
@@ -890,7 +946,7 @@ function tick() {
       slot.delayCost = Math.round(ds * (ac.body === 'wide' ? 2.5 : 0.8));
       if (fuelRunning && !slot.delayCodes.includes(41)) slot.delayCodes.push(41);
       if (slot.crisis.baggageRecon && !slot.delayCodes.includes(31)) slot.delayCodes.push(31);
-      if (ds % 30 === 0) log('SYSTEM', `Stand ${STAND_IDS[si]} delay cost reached $${slot.delayCost}.`, 'crit');
+      if (ds % 30 === 0) slotLog(si, `Delay cost reached $${slot.delayCost}.`, 'crit');
     }
     if (ac && ac.apu && ac.gpu) slot.co2 = Math.round((ac.apu - ac.gpu) * Math.min(1, slot.elapsed / (slot.totalTime || 1)));
     co2Saved += slot.co2; delayCost += slot.delayCost;
@@ -898,7 +954,7 @@ function tick() {
       activeStaff.tech -= slot.reqStaff.tech; activeStaff.ground -= slot.reqStaff.ground; activeStaff.clean -= slot.reqStaff.clean;
       slot.reqStaff = { tech: 0, ground: 0, clean: 0 };
       slot.running = false;
-      log('SYSTEM', `Stand ${STAND_IDS[si]} turnaround complete for ${slot.flight.callsign}.`, 'ok');
+      slotLog(si, 'Turnaround completed.', 'ok');
       showOpSummary(si);
       const completedCallsign = slot.flight.callsign;
       slot.flight = null;
@@ -907,7 +963,7 @@ function tick() {
       slot.elapsed = 0;
       slot.totalTime = 0;
       slot.targetTime = 0;
-      log('SYSTEM', `${completedCallsign} departed. Stand ${STAND_IDS[si]} now available.`, 'info');
+      log(`${completedCallsign} - Stand ${STAND_IDS[si]}`, 'Departure completed. Stand now available.', 'info');
       manageHoldQueue();
     } else if (allDone && slot.crisis.aog) {
       slot.elapsed++;
@@ -917,7 +973,7 @@ function tick() {
         slot.reqStaff = { tech: 0, ground: 0, clean: 0 };
         slot.running = false;
         if (!slot.delayCodes.includes(81)) slot.delayCodes.push(81);
-        log('SYSTEM', `Stand ${STAND_IDS[si]} dispatch release approved after AOG hold.`, 'ok');
+        slotLog(si, 'Dispatch release approved after AOG hold.', 'ok');
         showOpSummary(si);
         const completedCallsign = slot.flight.callsign;
         slot.flight = null;
@@ -926,7 +982,7 @@ function tick() {
         slot.elapsed = 0;
         slot.totalTime = 0;
         slot.targetTime = 0;
-        log('SYSTEM', `${completedCallsign} departed after technical hold.`, 'info');
+        log(`${completedCallsign} - Stand ${STAND_IDS[si]}`, 'Departure completed after technical hold.', 'info');
         manageHoldQueue();
       }
     }
@@ -955,12 +1011,12 @@ function tryStartPushback(slot, slotIndex) {
   const paxDone = slot.opTimers['pax_in']?.state === 'done';
   if (!fuelDone && (baggageInDone || paxDone)) {
     if (!slot.delayCodes.includes(18)) slot.delayCodes.push(18);
-    log('SAFETY', `Stand ${STAND_IDS[slotIndex]} pushback blocked: fueling not complete.`, 'warn');
+    slotLog(slotIndex, 'Pushback blocked: fueling not complete.', 'warn');
     return;
   }
   if (fuelDone && baggageInDone && paxDone) {
     push.state = 'running';
-    log('SYSTEM', `Stand ${STAND_IDS[slotIndex]} pushback clearance initiated.`, 'info');
+    slotLog(slotIndex, 'Pushback clearance initiated.', 'info');
   }
 }
 
