@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECO-Turn — Sustainable Airport Resource Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#060b14; --panel:#0f1724; --panel2:#162232; --border:#243246; --border2:#2f425e;
+  --cyan:#2ec5ff; --cyan2:#1f8fcd; --green:#2ad38b; --amber:#ffb347; --red:#ff5c73;
+  --purple:#9f7aea; --text:#d5e4ff; --muted:#73839a;
+  --mono:'IBM Plex Mono',monospace; --title:'Rajdhani',sans-serif; --body:'IBM Plex Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden;
+  background-image: radial-gradient(circle at 50% -20%, #00d4ff10, transparent 50%),
+  linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;
+  border-bottom:1px solid var(--border);background:#0d1117cc;backdrop-filter:blur(15px);
+  position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--title);font-size:22px;font-weight:700;color:var(--cyan);letter-spacing:1px;display:flex;align-items:center;gap:10px;}
+.logo i{font-style:normal;font-size:12px;background:var(--cyan);color:var(--bg);padding:2px 6px;border-radius:4px;}
+.hdr-r{display:flex;align-items:center;gap:15px;}
+.metar-badge{background:#00e67610;border:1px solid #00e67630;color:var(--green);font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:6px;}
+.hdr-btn{background:linear-gradient(135deg,#1c2f46,#203850);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:11px;padding:8px 12px;border-radius:8px;cursor:pointer;transition:.2s;}
+.hdr-btn:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 14px rgba(46,197,255,.22);}
+
+/* LAYOUT */
+.container{padding:20px;max-width:1800px;margin:0 auto;display:grid;grid-template-columns:1fr 380px;gap:20px;position:relative;}
+
+/* DASHBOARD TILES */
+.stats-grid{display:grid;grid-template-columns:repeat(5, 1fr);gap:15px;margin-bottom:20px;grid-column: 1 / -1;}
+.tile{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:15px;position:relative;overflow:hidden;}
+.tile::after{content:'';position:absolute;bottom:0;left:0;width:100%;height:2px;background:var(--border2);}
+.tile-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:600;}
+.tile-val{font-family:var(--mono);font-size:28px;font-weight:500;}
+.tile-sub{font-size:11px;color:var(--muted);margin-top:5px;}
+
+/* LIVE TABLE */
+.main-col{display:flex;flex-direction:column;gap:20px;}
+.panel-title{font-family:var(--title);font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:12px;display:flex;justify-content:space-between;}
+.table-wrap{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:12px;background:var(--panel2);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;}
+td{padding:12px;border-bottom:1px solid var(--border);}
+tr:hover{background:#ffffff03;cursor:pointer;}
+tr.active{background:#00d4ff08;border-left:4px solid var(--cyan);}
+
+/* GANTT CHART */
+.gantt-wrap{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.gantt-row{display:grid;grid-template-columns:200px 1fr;gap:15px;margin-bottom:12px;align-items:center;}
+.gantt-label{font-size:11px;color:var(--text);font-family:var(--mono);display:flex;align-items:center;gap:8px;}
+.gantt-icon{font-size:14px;opacity:.9;}
+.gantt-bar-bg{height:12px;background:var(--panel2);border-radius:6px;position:relative;overflow:hidden;}
+.gantt-bar-fill{height:100%;width:0%;background:var(--cyan);border-radius:6px;transition:width 0.3s;}
+.gantt-bar-fill.done{background:var(--green);}
+.gantt-bar-fill.running{background:var(--cyan);box-shadow:0 0 10px var(--cyan);}
+
+/* SIDEBAR & CONTROLS */
+.side-col{display:flex;flex-direction:column;gap:20px;}
+.control-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.btn{width:100%;padding:12px;border-radius:8px;border:none;font-family:var(--title);font-weight:700;cursor:pointer;transition:0.2s;text-transform:uppercase;margin-bottom:10px;}
+.btn-primary{background:linear-gradient(135deg, var(--cyan) 0%, #0099cc 100%);border:none;letter-spacing:0.5px;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-outline{background:transparent;border:1px solid var(--border2);color:var(--text);}
+.btn-primary:hover{filter:brightness(1.1);box-shadow:0 0 15px #00d4ff44;}
+
+.log-box{background:#04080f;border:1px solid #1f3348;border-radius:8px;padding:10px;height:300px;overflow-y:auto;font-family:var(--mono);font-size:11px;box-shadow:inset 0 0 25px rgba(0,0,0,.45);}
+.log-entry{margin-bottom:6px;border-bottom:1px dashed #16304a;padding-bottom:4px;line-height:1.4;}
+.log-time{color:#5f7691;margin-right:8px;}
+.log-tag{margin-right:6px;font-weight:600;letter-spacing:.4px;}
+
+.badge{padding:2px 6px;border-radius:4px;font-size:10px;font-family:var(--mono);}
+.badge-wide{background:#a855f722;color:#c084fc;border:1px solid #a855f744;}
+.badge-narrow{background:#00d4ff22;color:var(--cyan);border:1px solid #00d4ff44;}
+
+/* METAR STYLING */
+.weather-alert{background:#ffab0010;border:1px solid #ffab0030;color:var(--amber);padding:10px;border-radius:8px;font-size:12px;margin-bottom:15px;display:none;}
+
+/* Gecikme ve Kriz Uyarıları */
+.safety-alert-banner{background:rgba(255,136,0,0.2);border:2px solid var(--amber);color:var(--amber);padding:12px;border-radius:8px;margin-bottom:12px;font-weight:bold;text-align:center;}
+.resource-conflict-banner{background:rgba(255,61,61,0.25);border:2px solid var(--red);color:#fff;padding:12px;border-radius:8px;margin-bottom:12px;font-weight:bold;text-align:center;animation:conflictFlash 1.2s ease-in-out infinite;}
+@keyframes conflictFlash{0%,100%{opacity:1;box-shadow:0 0 20px rgba(255,61,61,0.6)}50%{opacity:0.85;box-shadow:0 0 35px rgba(255,61,61,0.9)}}
+.delay-alert-banner{background:rgba(255,61,61,0.15);border:2px dashed var(--red);color:var(--red);padding:10px;border-radius:8px;margin-bottom:15px;display:none;font-weight:bold;text-align:center;animation:pulse 2s infinite;}
+@keyframes pulse{0%{opacity:1}50%{opacity:.5}100%{opacity:1}}
+.btn-recovery{background:linear-gradient(45deg,#ff3d3d,#ffab00);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-family:var(--title);font-weight:700;cursor:pointer;margin-top:10px;display:none;width:100%;text-transform:uppercase;}
+
+/* Recovery Modu Efektleri */
+.recovery-active{box-shadow:inset 0 0 50px rgba(255,171,0,0.2);border:1px solid var(--amber)!important;}
+.worker-drop,.personnel-drop{position:absolute;font-size:20px;animation:dropIn 0.8s ease-out forwards;z-index:100;pointer-events:none;filter:drop-shadow(0 0 5px rgba(0,212,255,0.5));}
+@keyframes dropIn{0%{transform:translateY(-100px);opacity:0}60%{transform:translateY(20px);opacity:1}100%{transform:translateY(0);opacity:1}}
+.fast-anim{transition:width 0.1s linear!important;filter:brightness(1.3);}
+
+/* OPERATION SUMMARY */
+.op-summary{background:var(--panel2);border:1px solid var(--cyan);border-radius:10px;padding:16px;margin-bottom:12px;}
+.op-summary-title{font-family:var(--title);font-size:12px;letter-spacing:1px;color:var(--cyan);margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;}
+.op-summary-row{display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid #21262d50;}
+.op-summary-row:last-child{border:none;}
+.op-summary-k{color:var(--muted);}
+.op-summary-v{font-family:var(--mono);font-weight:500;}
+.op-summary-v.good{color:var(--green);}
+.op-summary-v.bad{color:var(--red);}
+.op-summary-v.score{font-size:18px;}
+
+/* MULTI-SLOT BAYS */
+.slots-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.bay-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;min-height:180px;position:relative;transition:border-color .2s;}
+.bay-card.vip{border-color:var(--purple);box-shadow:0 0 20px #a855f722;}
+.bay-card.transit{border-color:var(--amber);}
+.bay-card.normal{border-color:var(--border);}
+.bay-card.alert-mode{animation:standAlert 1s ease-in-out infinite;}
+@keyframes standAlert{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 20px 2px var(--red);border-color:var(--red)}}
+.bay-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.bay-title{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:1px;}
+.bay-priority{display:flex;gap:4px;}
+.prio-btn{padding:3px 8px;border-radius:4px;font-size:9px;font-family:var(--mono);cursor:pointer;border:1px solid var(--border2);background:var(--panel2);color:var(--muted);transition:all .15s;}
+.prio-btn:hover{color:var(--text);}
+.prio-btn.active{font-weight:600;}
+.prio-btn.vip.active{background:#a855f722;border-color:var(--purple);color:#c084fc;}
+.prio-btn.transit.active{background:#ffab0022;border-color:var(--amber);color:var(--amber);}
+.prio-btn.normal.active{background:var(--border);color:var(--text);}
+.bay-flight{font-family:var(--title);font-size:20px;color:var(--cyan);margin-bottom:8px;}
+.bay-empty{color:var(--muted);font-size:13px;}
+.bay-actions{display:flex;gap:8px;margin-top:12px;}
+.bay-btn{padding:6px 12px;border-radius:6px;font-size:10px;font-family:var(--mono);cursor:pointer;border:1px solid var(--cyan2);background:#00d4ff12;color:var(--cyan);transition:all .15s;flex:1;}
+.bay-btn:hover{background:#00d4ff22;}
+.bay-btn:disabled{opacity:.5;cursor:not-allowed;}
+.bay-btn.danger{border-color:var(--red);background:#ff3d3d12;color:var(--red);}
+
+/* MULTI-GANTT */
+.multi-gantt{display:flex;flex-direction:column;gap:12px;}
+.mini-gantt{background:var(--panel2);border-radius:8px;padding:12px;border:1px solid var(--border);}
+.mini-gantt-header{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;}
+.mini-gantt-row{display:grid;grid-template-columns:90px 1fr;gap:8px;margin-bottom:6px;align-items:center;}
+.mini-gantt-row .gantt-bar-bg{height:8px;}
+.mini-gantt-row .gantt-bar-fill{height:8px;}
+.mini-gantt-label{font-size:10px;color:var(--text);}
+
+/* PARALLEL OPS (Staj gözlemine dayalı paralel operasyon optimizasyonu) */
+.parallel-ops-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px;}
+.parallel-ops-bars{display:flex;flex-direction:column;gap:10px;}
+.parallel-op-row{display:grid;grid-template-columns:120px 1fr 50px;gap:10px;align-items:center;}
+.parallel-op-label{font-size:11px;color:var(--text);font-family:var(--mono);}
+.parallel-op-bar-wrap{height:14px;background:var(--panel2);border-radius:7px;overflow:hidden;}
+.parallel-op-bar-fill{height:100%;border-radius:7px;transition:width 0.2s;}
+.parallel-op-bar-fill.fuel{background:linear-gradient(90deg,var(--amber),#ff8c00);}
+.parallel-op-bar-fill.baggage{background:linear-gradient(90deg,var(--cyan),#0099cc);}
+.parallel-op-bar-fill.catering{background:linear-gradient(90deg,var(--green),#00c853);}
+.parallel-op-pct{font-size:10px;font-family:var(--mono);color:var(--muted);}
+
+/* KPI DASHBOARD + FILO DURUM */
+.kpi-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:20px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;}
+.kpi-item{background:var(--panel2);padding:10px;border-radius:8px;font-size:11px;}
+.kpi-item .k{color:var(--muted);margin-bottom:4px;}
+.kpi-item .v{font-family:var(--mono);font-size:14px;font-weight:600;}
+.kpi-item .v.delay{color:var(--red);}
+.filo-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+.filo-stand{background:var(--panel2);padding:10px;border-radius:8px;font-size:10px;border-left:4px solid var(--border);}
+.filo-stand.critical{border-left-color:var(--red);}
+.filo-stand.ok{border-left-color:var(--green);}
+.crisis-badge{font-size:9px;padding:2px 6px;border-radius:4px;margin-top:4px;display:inline-block;}
+.crisis-badge.aog{background:#ff3d3d22;color:var(--red);}
+.crisis-badge.recon{background:#ffab0022;color:var(--amber);}
+.crisis-badge.crew{background:#a855f722;color:var(--purple);}
+
+/* PROJECT SPECS MODAL */
+.specs-modal{position:fixed;inset:0;background:rgba(2,8,15,.72);display:none;align-items:center;justify-content:center;z-index:250;}
+.specs-modal.open{display:flex;}
+.specs-content{width:min(820px,92vw);max-height:85vh;overflow:auto;background:linear-gradient(180deg,#0f1724,#0b1320);border:1px solid var(--border2);border-radius:14px;padding:24px;box-shadow:0 18px 50px rgba(0,0,0,.55);}
+.specs-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.specs-title{font-family:var(--title);font-size:24px;color:var(--cyan);letter-spacing:1px;}
+.specs-close{background:transparent;border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;font-family:var(--mono);}
+.specs-block{margin-bottom:14px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.specs-block b{color:var(--cyan);}
+.specs-quote{font-size:12px;color:#9bc1dd;border-left:3px solid var(--cyan2);padding:8px 10px;background:#0f2233;margin-top:12px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><i>v7.0</i> ECO-Turn — GHM Multi-Stand Ground Ops</div>
+  <div class="hdr-r">
+    <button class="hdr-btn" id="specs-btn" onclick="openSpecsModal()">Project Specs</button>
+    <div class="metar-badge" id="metar-display">LTFM 221720Z 04018KT CAVOK 12/04 Q1018</div>
+    <div id="clock" style="font-family:var(--mono); font-size:14px; color:var(--muted);">20:31:05</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- TOP STATS -->
+  <div class="stats-grid">
+    <div class="tile">
+      <div class="tile-label">Operasyon Personeli (Teknik)</div>
+      <div class="tile-val" id="staff-tech">10/10</div>
+      <div class="tile-sub">Kadın & Erkek Uzman Kadro</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Saha Ekibi</div>
+      <div class="tile-val" id="staff-ground">20/20</div>
+      <div class="tile-sub">Bagaj & Kargo Yükleme</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Temizlik Ekibi</div>
+      <div class="tile-val" id="staff-clean">10/10</div>
+      <div class="tile-sub">Kabin & Catering Servis</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">CO₂ Tasarrufu</div>
+      <div class="tile-val" style="color:var(--green)" id="stat-co2">0 kg</div>
+      <div class="tile-sub">GPU Kullanımı Kazanımı</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Gecikme Maliyeti</div>
+      <div class="tile-val" style="color:var(--red)" id="stat-cost">$0</div>
+      <div class="tile-sub">Olası Tazminat Yükü</div>
+    </div>
+  </div>
+
+  <div class="main-col">
+    <!-- WEATHER ALERT -->
+    <div class="weather-alert" id="weather-alert">
+      ⚠️ <b>ŞİDDETLİ RÜZGAR UYARISI:</b> 18kt üzeri rüzgar tespit edildi. Turnaround sürelerine +%15 "Safety Margin" eklendi.
+    </div>
+
+    <!-- SAFETY ALERT (Fuel + Boarding overlap → Fire Brigade Standby) -->
+    <div class="safety-alert-banner" id="safety-alert-banner" style="display:none;">
+      🚒 EMNİYET UYARISI — Yakıt İkmali + Yolcu Binişi eşzamanlı! İtfaiye aracı hazır bekletiliyor.
+    </div>
+    <!-- RESOURCE CONFLICT WARNING (Triple Simultaneous Turnaround) -->
+    <div class="resource-conflict-banner" id="resource-conflict-banner" style="display:none;">
+      ⚠️ KAYNAK ÇAKIŞMASI UYARISI — Pik Saat: 3 operasyon aynı anda! Personel önceliklendirmesi uygulanıyor.
+    </div>
+    <!-- DELAY RISK ALERT -->
+    <div class="delay-alert-banner" id="delay-alert">
+      🚨 KRİTİK GECİKME RİSKİ: Slot Kaybı Olasılığı %75!
+    </div>
+    <button class="btn btn-recovery" id="recovery-btn" onclick="triggerRecovery()" style="display:none;">⚠️ RECOVERY PROTOCOL (Boost 1.5x)</button>
+
+    <!-- LIVE TRAFFIC -->
+    <div class="panel-title">Aktif Hava Trafiği (LTFM) <span id="sync-status">● CANLI SENKRONİZASYON</span></div>
+    <div class="table-wrap">
+      <table id="flight-table">
+        <thead>
+          <tr>
+            <th>Çağrı Kodu</th>
+            <th>Rota</th>
+            <th>Uçak Tipi</th>
+            <th>Gövde</th>
+            <th>İrtifa</th>
+            <th>Durum</th>
+            <th>Stand'a Ata</th>
+          </tr>
+        </thead>
+        <tbody id="flight-body">
+          <!-- Dinamik Veri -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- KPI DASHBOARD (GHM Metrikleri) -->
+    <div class="kpi-panel" id="kpi-panel">
+      <div class="panel-title">KPI Dashboard — Turnaround & IATA Delay Codes</div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="panel-title" style="margin-top:16px;">Filo Durum Özeti</div>
+      <div class="filo-summary" id="filo-summary"></div>
+    </div>
+    <!-- ACTIVE STANDS (201, 202, 203) -->
+    <div class="panel-title">Çoklu Stand Yönetimi — Park Pozisyonları (GHM)</div>
+    <div class="slots-row" id="slots-row">
+      <div class="bay-card normal" id="bay-0" data-slot="0"></div>
+      <div class="bay-card normal" id="bay-1" data-slot="1"></div>
+      <div class="bay-card normal" id="bay-2" data-slot="2"></div>
+    </div>
+
+    <!-- PARALLEL OPS (Staj gözlemine dayalı paralel operasyon optimizasyonu) -->
+    <div class="parallel-ops-panel" id="parallel-ops-panel" style="display:none;">
+      <div class="panel-title">Eş Zamanlı Operasyonel Süreç — Paralel İlerleme</div>
+      <div class="parallel-ops-bars" id="parallel-ops-bars"></div>
+    </div>
+    <!-- MULTI-GANTT VIEW -->
+    <div class="panel-title">Multi-Gantt — Operasyon Çakışma Görünümü</div>
+    <div class="multi-gantt" id="multi-gantt"></div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="side-col">
+    <div class="control-card">
+      <div class="tile-label">Operasyon Kontrol</div>
+      <div class="tile-sub" style="margin-bottom:10px">Stand seçin → Uçuş atayın → Başlat</div>
+      <button class="btn btn-outline" onclick="resetOps()">↺ Sistemi Sıfırla</button>
+
+      <div style="margin-top:20px;">
+        <div class="tile-label">Simülasyon Hızı</div>
+        <select id="sim-speed" style="width:100%;padding:8px;margin-bottom:12px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:12px;">
+          <option value="1">1x — Gerçek Zaman</option>
+          <option value="5">5x — Hızlı</option>
+          <option value="10">10x — 4 dk/sn</option>
+          <option value="80" selected>80x — Mülakat (~30 sn)</option>
+        </select>
+      </div>
+      <div style="margin-top:16px;">
+        <div class="tile-label">Stasyon Zamanı (max)</div>
+        <div id="timer-display" style="font-family:var(--mono); font-size:36px; text-align:center; margin:10px 0; color:var(--cyan);">00:00</div>
+      </div>
+    </div>
+
+    <div class="control-card" style="flex-grow:1;">
+      <div class="tile-label">Sistem Günlüğü</div>
+      <div class="log-box" id="log-box"></div>
+    </div>
+  </div>
+</div>
+
+<div class="specs-modal" id="specs-modal" aria-hidden="true">
+  <div class="specs-content">
+    <div class="specs-head">
+    <div class="specs-title">Project Specs | ECO-Turn v7.0</div>
+      <button class="specs-close" onclick="closeSpecsModal()">Kapat</button>
+    </div>
+    <div class="specs-block"><b>Ürün Tanımı:</b> ECO-Turn, dar gövdeli uçak (LCC) turnaround süreçlerinde operasyonel verimliliği artırmak, gecikme riskini azaltmak ve kaynak kullanımını dengelemek amacıyla geliştirilmiş bir <b>Karar Destek Sistemi (DSS)</b> prototipidir.</div>
+    <div class="specs-block"><b>Endüstri Mühendisliği Yaklaşımı:</b> Sistem; süreç standardizasyonu, zaman-etüt mantığı, darboğaz yönetimi ve performans ölçümü prensiplerini aynı modelde birleştirir. Kritik Yol Analizi (CPA) ile bağımlı adımlar sıralanır, paralel operasyon yönetimi ile eşzamanlı iş paketleri optimize edilir ve kaynak tahsisi (personel/ekipman) gerçek zamanlı olarak yeniden dengelenir.</div>
+    <div class="specs-block"><b>IATA Gecikme Kod Entegrasyonu:</b> Operasyonel sapmalar, uluslararası raporlama standardına uygun şekilde kodlanır ve kök neden görünürlüğü sağlar.<br>
+      - Code 18: Turnaround kaynaklı gecikme göstergesi<br>
+      - Code 41: Yakıt ikmali süreç gecikmesi<br>
+      - Code 61: Ground handling / personel-kaynak darboğazı<br>
+      - Code 71: Hava koşulu etkisi (METAR kaynaklı)<br>
+      - Code 81: Teknik/AOG etkisi
+    </div>
+    <div class="specs-block"><b>Süreç Optimizasyonu Mantığı:</b> Efficiency Score, planlanan-gerçekleşen süre farkını ve gecikme maliyetini tek bir karar metriğine dönüştürür. Bottleneck Analysis ise operasyonu yavaşlatan adımı otomatik tespit ederek AOCC ekibine proaktif müdahale imkanı sunar. Safety Logic katmanı, kritik emniyet kurallarını (ör. yakıt tamamlanmadan pushback blokajı) zorunlu tutar.</div>
+    <div class="specs-block"><b>Çalıştırma:</b> Proje kurulum gerektirmez. <code>eco-turn.html</code> dosyasını herhangi bir modern tarayıcıda açarak simülasyonu doğrudan başlatabilirsiniz.</div>
+    <div class="specs-quote">Proje, kurulum gerektirmeyen, platform bağımsız (Browser-based) bir simülasyon olarak tasarlanmıştır. Docker veya ek kütüphane bağımlılığı olmadan, operasyonel mantığı doğrudan deneyimlemeniz için optimize edilmiştir.</div>
+  </div>
+</div>
+
+<script>
+// --- MULTI-SLOT KONFİGÜRASYON ---
+const STAFF_POOL = { tech: 10, ground: 20, clean: 10 };
+const personnelIcons = ['👷‍♀️', '👷‍♂️', '👩‍🔧', '👨‍🔧', '👩‍✈️', '👨‍✈️', '👩‍💼', '👨‍💼'];
+let activeStaff = { tech: 0, ground: 0, clean: 0 };
+let timer = null;
+let globalElapsed = 0;
+let windSpeed = 18;
+let co2Saved = 0;
+let delayCost = 0;
+let simSpeed = 80;
+let stationOverdrive = 1;
+let fireBrigadeStandby = false;
+const CONFLICT_WINDOW_SEC = 300;
+const STAND_IDS = ['201', '202', '203'];
+const IATA_DELAY_CODES = { 18: 'Turnaround Delay', 31: 'Cargo Handling', 41: 'Fueling', 61: 'Ground Handling', 71: 'Weather', 81: 'Technical' };
+const HOLD_QUEUE = [];
+const HOLD_QUEUE_SET = new Set();
+const HIGH_RISK_CALLSIGNS = new Set(['PGT18J', 'PGT242']);
+const SLOTS = [
+  { standId: '201', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, co2: 0, delayCost: 0, targetTime: 0, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
+  { standId: '202', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, co2: 0, delayCost: 0, targetTime: 0, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
+  { standId: '203', flight: null, ops: [], opTimers: {}, priority: 'normal', running: false, elapsed: 0, totalTime: 0, startTime: 0, reqStaff: {tech:0,ground:0,clean:0}, speedBonus: 1, co2: 0, delayCost: 0, targetTime: 0, crisis: { aog: null, baggageRecon: false, crewDelay: false }, delayCodes: [] },
+];
+
+const AC_DATA = {
+  'A330': { label: 'A330-300', body: 'wide', base: 85, apu: 210, gpu: 75 },
+  'A332': { label: 'A330-200', body: 'wide', base: 85, apu: 210, gpu: 75 },
+  'A333': { label: 'A330-300', body: 'wide', base: 90, apu: 220, gpu: 80 },
+  'A339': { label: 'A330-900neo', body: 'wide', base: 80, apu: 195, gpu: 68 },
+  'B777': { label: 'B777', body: 'wide', base: 95, apu: 240, gpu: 88 },
+  'B77W': { label: 'B777-300ER', body: 'wide', base: 100, apu: 255, gpu: 90 },
+  'B788': { label: 'B787-8', body: 'wide', base: 75, apu: 165, gpu: 58 },
+  'B789': { label: 'B787-9', body: 'wide', base: 80, apu: 175, gpu: 62 },
+  'A380': { label: 'A380', body: 'wide', base: 120, apu: 310, gpu: 110 },
+  'A359': { label: 'A350-900', body: 'wide', base: 82, apu: 175, gpu: 60 },
+  'A319': { label: 'A319', body: 'narrow', base: 35, apu: 72, gpu: 24 },
+  'A320': { label: 'A320', body: 'narrow', base: 38, apu: 78, gpu: 26 },
+  'A321': { label: 'A321', body: 'narrow', base: 42, apu: 82, gpu: 28 },
+  'A20N': { label: 'A320neo', body: 'narrow', base: 36, apu: 66, gpu: 22 },
+  'A21N': { label: 'A321neo', body: 'narrow', base: 40, apu: 70, gpu: 23 },
+  'B737': { label: 'B737', body: 'narrow', base: 38, apu: 74, gpu: 25 },
+  'B738': { label: 'B737-800', body: 'narrow', base: 38, apu: 74, gpu: 25 },
+  'B739': { label: 'B737-900', body: 'narrow', base: 40, apu: 78, gpu: 26 },
+  'B38M': { label: 'B737 MAX 8', body: 'narrow', base: 36, apu: 63, gpu: 21 },
+  'E190': { label: 'E190', body: 'regional', base: 25, apu: 48, gpu: 16 },
+};
+
+const LTFM_BOX = { lamin: 40.86, lomin: 28.34, lamax: 41.66, lomax: 29.14 };
+const OPENSKY_URL = 'https://corsproxy.io/?' + encodeURIComponent(`https://opensky-network.org/api/states/all?lamin=${LTFM_BOX.lamin}&lomin=${LTFM_BOX.lomin}&lamax=${LTFM_BOX.lamax}&lomax=${LTFM_BOX.lomax}`);
+
+const AIRLINE_AC = { 'THY':'A21N','TK':'A21N','TKA':'A332','PGT':'A321','UAE':'B77W','QTR':'A359','DLH':'A333','AFR':'A332','BAW':'B788','ETD':'B789','SXS':'A321','AJA':'A319','FDB':'B38M' };
+
+let flights = [];
+const FLIGHT_DATA = [
+  { icao24:'4ca7d2', callsign:'PGT1102', route:'SAW-ESB', country:'Turkey', alt:3100, acType:'A321', transferPax: 42 },
+  { icao24:'4ca7d3', callsign:'PGT242', route:'SAW-AYT', country:'Turkey', alt:2800, acType:'A21N', transferPax: 58, highDelayRisk: true },
+  { icao24:'4ca7d4', callsign:'PGT18J', route:'SAW-STN', country:'Turkey', alt:3500, acType:'A321', transferPax: 64, highDelayRisk: true },
+  { icao24:'4ca7d5', callsign:'PGT556', route:'SAW-ADB', country:'Turkey', alt:2400, acType:'A320', transferPax: 39 },
+  { icao24:'4ca7d6', callsign:'PGT745', route:'SAW-ADA', country:'Turkey', alt:2700, acType:'A320', transferPax: 36 },
+  { icao24:'4ca7d7', callsign:'PGT823', route:'SAW-BJV', country:'Turkey', alt:4200, acType:'A20N', transferPax: 31 },
+  { icao24:'4ca7d8', callsign:'PGT912', route:'SAW-GZT', country:'Turkey', alt:3900, acType:'B738', transferPax: 33 },
+  { icao24:'4ca7d9', callsign:'PGT677', route:'SAW-DLM', country:'Turkey', alt:4400, acType:'A321', transferPax: 47 },
+];
+
+function getAcInfo(icao) {
+  if (!icao) return null;
+  const k = icao.toUpperCase().substring(0, 4);
+  return AC_DATA[k] || AC_DATA[k.substring(0,3)] || null;
+}
+
+function guessAcType(callsign, country) {
+  const p3 = (callsign||'').substring(0,3);
+  const p2 = (callsign||'').substring(0,2);
+  return AIRLINE_AC[p3] || AIRLINE_AC[p2] || (country === 'Turkey' ? 'A21N' : 'B738');
+}
+
+function getOpsTemplate(ac) {
+  const base = ac ? ac.base : 45;
+  const isWide = ac && ac.body === 'wide';
+  return [
+    { id: 'baggage_out', name: 'Bagaj Boşaltma', target: isWide ? Math.round(base*0.18) : 12, team: '🧳 Saha' },
+    { id: 'fuel', name: 'Yakıt İkmali', target: isWide ? Math.round(base*0.24) : 16, team: '🛠 Teknik' },
+    { id: 'catering', name: 'İkram', target: isWide ? Math.round(base*0.22) : 14, team: '🧹 Temizlik' },
+    { id: 'cleaning', name: 'Temizlik', target: isWide ? Math.round(base*0.28) : 18, team: '🧹 Temizlik' },
+    { id: 'baggage_in', name: 'Bagaj Yükleme', target: isWide ? Math.round(base*0.15) : 10, team: '🧳 Saha' },
+    { id: 'pax_in', name: 'Board (Yolcu Biniş)', target: isWide ? Math.round(base*0.12) : 8, team: '🧳 Saha', fuelBlock: true },
+    { id: 'pushback', name: 'Pushback & Taxi Clear', target: isWide ? 6 : 4, team: '🛠 Teknik', safetyCritical: true },
+  ];
+}
+
+function getReqStaff(ac) {
+  if (!ac) return { tech: 2, ground: 4, clean: 2 };
+  const isWide = ac.body === 'wide';
+  return isWide ? { tech: 5, ground: 8, clean: 4 } : { tech: 2, ground: 4, clean: 2 };
+}
+
+// Staj gözlemine dayalı paralel operasyon optimizasyonu — Yakıt/Bagaj/Catering %40-%30-%30 paylaşımı
+function allocateConcurrentResources(slot) {
+  const fuelR = slot.opTimers['fuel']?.state === 'running';
+  const bagR = slot.opTimers['baggage_out']?.state === 'running';
+  const catR = slot.opTimers['catering']?.state === 'running';
+  if (!fuelR || !bagR || !catR) return null;
+  return { fuel: 0.4, baggage_out: 0.3, catering: 0.3 };
+}
+
+// Kritik Yol Analizi: Bagaj→Temizlik sırası; Bagaj/Yakıt/Catering çakışmadan paralel, en dar pencere
+function getCriticalPathSchedule(ops) {
+  if (!ops?.length) return { criticalPathMin: 0, parallelWindow: 0 };
+  const baggageOut = ops.find(o => o.id === 'baggage_out');
+  const cleaning = ops.find(o => o.id === 'cleaning');
+  const catering = ops.find(o => o.id === 'catering');
+  const fuel = ops.find(o => o.id === 'fuel');
+  if (!baggageOut || !cleaning) return { criticalPathMin: 0, parallelWindow: 0 };
+  const bo = baggageOut.target || 12;
+  const cl = cleaning.target || 18;
+  const ca = catering?.target || 14;
+  const fu = fuel?.target || 16;
+  const criticalPathMin = bo + cl;
+  const parallelWindow = Math.min(bo, fu, ca);
+  return { criticalPathMin, parallelWindow };
+}
+
+async function fetchFlights() {
+  try {
+    const res = await fetch(OPENSKY_URL, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const states = data.states || [];
+    const liveFlights = states
+      .filter(s => s[8] === false && s[7] != null && s[7] < 15000)
+      .slice(0, 15)
+      .map(s => {
+        const cs = (s[1]||'').trim() || s[0];
+        const alt = s[7] ? Math.round(s[7] * 3.28084) : 0;
+        const acType = guessAcType(cs, s[2]);
+        const ac = getAcInfo(acType);
+        const hubCarriers = ['THY','TK','TKA','UAE','QTR','PGT'];
+        const isHub = hubCarriers.some(h => (cs||'').toUpperCase().startsWith(h));
+        const transferPax = ac ? (ac.body === 'wide' ? (isHub ? 60 + Math.floor(Math.random()*90) : 20 + Math.floor(Math.random()*50)) : ac.body === 'narrow' ? (isHub ? 25 + Math.floor(Math.random()*55) : 5 + Math.floor(Math.random()*35)) : 5 + Math.floor(Math.random()*20)) : 10;
+        return { icao24: s[0], callsign: cs, route: 'LTFM-ARR', country: s[2]||'—', alt, acType, ac, transferPax, highDelayRisk: HIGH_RISK_CALLSIGNS.has(cs) };
+      })
+      .sort((a,b) => a.alt - b.alt);
+    const seeded = FLIGHT_DATA.map(f => ({ ...f, ac: getAcInfo(f.acType), highDelayRisk: !!f.highDelayRisk }));
+    const merged = [...liveFlights, ...seeded];
+    const uniq = new Map();
+    merged.forEach(f => { if (!uniq.has(f.callsign)) uniq.set(f.callsign, f); });
+    flights = [...uniq.values()].slice(0, 20);
+    document.getElementById('sync-status').textContent = '● CANLI SENKRONİZASYON';
+    document.getElementById('sync-status').style.color = 'var(--green)';
+  } catch(e) {
+    flights = FLIGHT_DATA.map(f => ({ ...f, ac: getAcInfo(f.acType), highDelayRisk: !!f.highDelayRisk })).sort((a,b)=>a.alt-b.alt);
+    document.getElementById('sync-status').textContent = '○ DEMO VERİ';
+    document.getElementById('sync-status').style.color = 'var(--amber)';
+  }
+  manageHoldQueue();
+  renderTable();
+  renderBays();
+  renderParallelOpsBars();
+  renderMultiGantt();
+  renderKpiAndFilo();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('flight-body');
+  if (!flights.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">Veri yükleniyor…</td></tr>';
+    return;
+  }
+  tbody.innerHTML = flights.map((f,i) => {
+    const ac = f.ac;
+    const badge = ac?.body === 'wide' ? 'badge-wide' : 'badge-narrow';
+    const bodyLbl = ac?.body === 'wide' ? 'Geniş' : ac?.body === 'regional' ? 'Bölgesel' : 'Dar';
+    const inSlot = SLOTS.findIndex(s => s.flight && s.flight.icao24 === f.icao24);
+    const onHold = HOLD_QUEUE_SET.has(f.icao24);
+    const status = onHold ? 'Beklemede (On Hold)' : (f.alt < 5000 ? 'Yaklaşıyor' : 'Havada');
+    const riskBadge = f.highDelayRisk ? '<span class="crisis-badge recon" style="margin-left:6px;">High Delay Risk</span>' : '';
+    return `<tr class="${inSlot>=0?'active':''}">
+      <td><strong>${f.callsign}</strong>${riskBadge}</td>
+      <td>${f.route || 'SAW-UNK'}</td>
+      <td><span class="badge ${badge}">${ac?ac.label:f.acType}</span></td>
+      <td>${bodyLbl}</td>
+      <td>${f.alt.toLocaleString()} ft</td>
+      <td>${status}</td>
+      <td><div style="display:flex;gap:4px;"><button class="bay-btn" style="padding:4px 8px;flex:none" onclick="event.stopPropagation();assignToBay(0,${i})" ${onHold?'disabled':''}>Stand 201</button><button class="bay-btn" style="padding:4px 8px;flex:none" onclick="event.stopPropagation();assignToBay(1,${i})" ${onHold?'disabled':''}>Stand 202</button><button class="bay-btn" style="padding:4px 8px;flex:none" onclick="event.stopPropagation();assignToBay(2,${i})" ${onHold?'disabled':''}>Stand 203</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function assignToBay(slotIdx, flightIdx) {
+  try {
+    const slot = SLOTS[slotIdx];
+    const f = flights[flightIdx];
+    if (!slot || !f) return;
+    if (HOLD_QUEUE_SET.has(f.icao24)) { log('SYSTEM', `${f.callsign} is currently on hold queue.`, 'warn'); return; }
+    if (SLOTS.every(s => s.running || s.flight)) { enqueueFlight(f); renderTable(); return; }
+    if (slot.running) { log('ERROR', `Stand ${STAND_IDS[slotIdx]} occupied. Complete current operation first.`, 'warn'); return; }
+    if (SLOTS.some(s => s.flight && s.flight.icao24 === f.icao24 && s !== slot)) {
+      log('ERROR', 'Flight already assigned to another stand.', 'warn'); return;
+    }
+    const ac = f.ac;
+    slot.flight = f;
+    slot.ops = getOpsTemplate(ac);
+    slot.elapsed = 0;
+    slot.totalTime = (ac ? ac.base : 45) * 60;
+    slot.opTimers = {};
+    slot.ops.forEach(op => { slot.opTimers[op.id] = { elapsed: 0, state: 'wait' }; });
+    slot.co2 = 0; slot.delayCost = 0;
+    slot.targetTime = (ac ? ac.base : 45) * 60;
+    slot.crisis = { aog: null, baggageRecon: false, crewDelay: false };
+    slot.delayCodes = [];
+    slot._crewDelayRolled = false;
+    if (f.highDelayRisk && !slot.delayCodes.includes(18)) {
+      slot.delayCodes.push(18);
+      slot.totalTime += 120;
+      log('SYSTEM', `${f.callsign} flagged as high delay risk (Code 18).`, 'warn');
+    }
+    renderBays(); renderMultiGantt(); renderTable(); renderKpiAndFilo(); updateStats();
+    log('SYSTEM', `${f.callsign} assigned to Stand ${STAND_IDS[slotIdx]} (${slot.priority}).`, 'info');
+  } catch (err) {
+    log('ERROR', `Assignment failure: ${err.message}`, 'crit');
+  }
+}
+
+function enqueueFlight(flight) {
+  if (!flight || HOLD_QUEUE_SET.has(flight.icao24) || SLOTS.some(s => s.flight?.icao24 === flight.icao24)) return;
+  HOLD_QUEUE.push(flight.icao24);
+  HOLD_QUEUE_SET.add(flight.icao24);
+  log('SYSTEM', `${flight.callsign} moved to On Hold queue (all stands occupied).`, 'warn');
+}
+
+function manageHoldQueue() {
+  const allBusy = SLOTS.every(s => s.running || s.flight);
+  if (allBusy) {
+    flights.forEach(f => {
+      if (!SLOTS.some(s => s.flight?.icao24 === f.icao24)) enqueueFlight(f);
+    });
+    return;
+  }
+  while (HOLD_QUEUE.length) {
+    const freeIdx = SLOTS.findIndex(s => !s.flight && !s.running);
+    if (freeIdx < 0) break;
+    const icao24 = HOLD_QUEUE.shift();
+    HOLD_QUEUE_SET.delete(icao24);
+    const idx = flights.findIndex(f => f.icao24 === icao24);
+    if (idx >= 0) assignToBay(freeIdx, idx);
+  }
+}
+
+function setSlotPriority(slotIdx, prio) {
+  SLOTS[slotIdx].priority = prio;
+  document.getElementById(`bay-${slotIdx}`).className = 'bay-card ' + prio;
+  renderBays();
+}
+
+function tryPreemptForVIP(slotIdx, req) {
+  const released = [];
+  const others = SLOTS.map((s,i) => ({s,i})).filter(x => x.i !== slotIdx && x.s.running && x.s.priority !== 'vip').sort((a,b) => (a.s.priority === 'transit' ? 1 : 0) - (b.s.priority === 'transit' ? 1 : 0));
+  for (const {s} of others) {
+    const old = { ...s.reqStaff };
+    activeStaff.tech -= old.tech; activeStaff.ground -= old.ground; activeStaff.clean -= old.clean;
+    s.reqStaff = { tech: 0, ground: 0, clean: 0 };
+    s.speedBonus = 0.5;
+    released.push({ s, old });
+    const a = { tech: STAFF_POOL.tech - activeStaff.tech, ground: STAFF_POOL.ground - activeStaff.ground, clean: STAFF_POOL.clean - activeStaff.clean };
+    if (a.tech >= req.tech && a.ground >= req.ground && a.clean >= req.clean) { log('VIP', 'Pre-emption: Kaynaklar VIP uçuşa aktarıldı.', 'warn'); return true; }
+  }
+  released.forEach(({s, old}) => { s.reqStaff = old; s.speedBonus = 1; activeStaff.tech += old.tech; activeStaff.ground += old.ground; activeStaff.clean += old.clean; });
+  return false;
+}
+
+function assignPersonnelToSlot(slotIdx) {
+  const slot = SLOTS[slotIdx];
+  if (!slot.flight) { log('SİSTEM', 'Lütfen önce bir uçuş atayınız.', 'warn'); return; }
+  if (slot.running) return;
+  spawnDiverseTeam();
+  startSlotOps(slotIdx);
+  log('PERSONEL', `${slot.flight.callsign} için karma operasyon ekibi atandı.`, 'ok');
+}
+
+function spawnDiverseTeam() {
+  const container = document.querySelector('.container');
+  for (let i = 0; i < 12; i++) {
+    setTimeout(() => {
+      const person = document.createElement('div');
+      person.className = 'worker-drop';
+      person.textContent = personnelIcons[Math.floor(Math.random() * personnelIcons.length)];
+      person.style.left = (Math.random() * 80 + 10) + '%';
+      person.style.top = '20%';
+      person.style.fontSize = '24px';
+      person.style.zIndex = '1000';
+      container.appendChild(person);
+      setTimeout(() => {
+        person.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500 });
+        setTimeout(() => person.remove(), 500);
+      }, 2500);
+    }, i * 100);
+  }
+}
+
+function startSlotOps(slotIdx) {
+  try {
+    const slot = SLOTS[slotIdx];
+    if (!slot.flight) { log('ERROR', 'Stand is empty. Assign a flight first.', 'warn'); return; }
+    if (slot.running) return;
+    const ac = slot.flight.ac;
+    const req = getReqStaff(ac);
+    let avail = { tech: STAFF_POOL.tech - activeStaff.tech, ground: STAFF_POOL.ground - activeStaff.ground, clean: STAFF_POOL.clean - activeStaff.clean };
+    if (slot.priority === 'vip' && (avail.tech < req.tech || avail.ground < req.ground || avail.clean < req.clean)) {
+      if (!tryPreemptForVIP(slotIdx, req)) { log('SYSTEM', 'VIP pre-emption failed: insufficient resources.', 'crit'); return; }
+      avail = { tech: STAFF_POOL.tech - activeStaff.tech, ground: STAFF_POOL.ground - activeStaff.ground, clean: STAFF_POOL.clean - activeStaff.clean };
+    } else if (avail.tech < req.tech || avail.ground < req.ground || avail.clean < req.clean) {
+      log('SYSTEM', 'Insufficient ground resources for operation start.', 'crit');
+      alert('Yetersiz yer hizmetleri personeli! Diğer operasyonların bitmesini bekleyin.');
+      return;
+    }
+    const assign = { tech: Math.max(req.tech, Math.min(req.tech + 2, avail.tech)), ground: Math.max(req.ground, Math.min(req.ground + 3, avail.ground)), clean: Math.max(req.clean, Math.min(req.clean + 2, avail.clean)) };
+    activeStaff.tech += assign.tech; activeStaff.ground += assign.ground; activeStaff.clean += assign.clean;
+    slot.reqStaff = assign;
+    slot.speedBonus = (assign.tech > req.tech || assign.ground > req.ground || assign.clean > req.clean) ? 1.1 : 1;
+    const atMin = assign.tech === req.tech && assign.ground === req.ground && assign.clean === req.clean;
+    let wf = windSpeed >= 18 ? 1.15 : 1;
+    if (atMin && windSpeed >= 18) wf *= 1.05;
+    slot.totalTime = Math.round(slot.totalTime * wf);
+    slot.opTimers['baggage_out'].state = 'running';
+    slot.opTimers['fuel'].state = 'running';
+    slot.opTimers['catering'].state = 'running';
+    slot.running = true;
+    slot.startTime = globalElapsed;
+    slot.targetTime = slot.totalTime;
+    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} Fueling commenced for ${slot.flight.callsign}.`, 'info');
+    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} Baggage offload commenced.`, 'info');
+    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} Catering commenced.`, 'info');
+    if (Math.random() < 0.25) {
+      slot.crisis.aog = Math.random() < 0.5 ? 'Teknik Form Eksikliği' : 'Lastik Değişimi';
+      log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} AOG event: ${slot.crisis.aog}.`, 'crit');
+    }
+    if (!timer) { simSpeed = parseInt(document.getElementById('sim-speed').value) || 80; timer = setInterval(tick, 1000 / simSpeed); }
+    if (windSpeed >= 18) document.getElementById('weather-alert').style.display = 'block';
+    renderBays(); renderMultiGantt(); renderKpiAndFilo(); updateStats();
+    log('SYSTEM', `Stand ${STAND_IDS[slotIdx]} operation started for ${slot.flight.callsign}.`, 'ok');
+  } catch (err) {
+    log('ERROR', `Operation start failed: ${err.message}`, 'crit');
+  }
+}
+
+function clearSlot(slotIdx) {
+  const slot = SLOTS[slotIdx];
+  if (slot.running) return;
+  if (slot.reqStaff.tech || slot.reqStaff.ground || slot.reqStaff.clean) {
+    activeStaff.tech -= slot.reqStaff.tech; activeStaff.ground -= slot.reqStaff.ground; activeStaff.clean -= slot.reqStaff.clean;
+    slot.reqStaff = { tech: 0, ground: 0, clean: 0 };
+  }
+  slot.flight = null;
+  slot.ops = []; slot.opTimers = {};
+  slot.crisis = { aog: null, baggageRecon: false, crewDelay: false };
+  slot.delayCodes = [];
+  slot._bagReconTriggered = false;
+  slot._crewDelayRolled = false;
+  manageHoldQueue();
+  renderBays(); renderMultiGantt(); renderTable(); renderKpiAndFilo(); updateStats();
+}
+
+function renderBays() {
+  SLOTS.forEach((slot, i) => {
+    const card = document.getElementById(`bay-${i}`);
+    const standId = STAND_IDS[i];
+    const isCritical = slot.running && slot.elapsed > slot.totalTime;
+    let cls = 'bay-card ' + slot.priority;
+    if (isCritical) cls += ' alert-mode';
+    card.className = cls;
+    const f = slot.flight;
+    const ac = f?.ac;
+    const airline = (f?.callsign || '').replace(/[0-9]/g, '').trim() || '—';
+    const crisisBadges = [];
+    if (slot.crisis?.aog) crisisBadges.push(`<span class="crisis-badge aog">AOG: ${slot.crisis.aog}</span>`);
+    if (slot.crisis?.baggageRecon) crisisBadges.push('<span class="crisis-badge recon">Bagaj Uyuşmazlığı</span>');
+    if (slot.crisis?.crewDelay) crisisBadges.push('<span class="crisis-badge crew">Ekip Gecikmesi</span>');
+    const statusText = slot.running ? (slot.crisis?.aog && slot.ops.every(op => slot.opTimers[op.id]?.state === 'done') ? '⏳ Kalkış Onayı Bekleniyor' : '⏳ Çalışıyor') : '';
+    card.innerHTML = `
+      <div class="bay-header">
+        <span class="bay-title">Stand ${standId}</span>
+        <div class="bay-priority">
+          <button class="prio-btn vip ${slot.priority==='vip'?'active':''}" onclick="setSlotPriority(${i},'vip')">VIP</button>
+          <button class="prio-btn transit ${slot.priority==='transit'?'active':''}" onclick="setSlotPriority(${i},'transit')">Transit</button>
+          <button class="prio-btn normal ${slot.priority==='normal'?'active':''}" onclick="setSlotPriority(${i},'normal')">Normal</button>
+        </div>
+      </div>
+      <div class="bay-flight">${f ? f.callsign + ' · ' + (ac?ac.label:'?') + ' · ' + airline : '<span class="bay-empty">Boş</span>'}</div>
+      ${f ? `<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Hedef: ${ac?ac.base:45} dk</div>` : ''}
+      ${crisisBadges.length ? '<div style="margin-bottom:8px">' + crisisBadges.join(' ') + '</div>' : ''}
+      ${slot.delayCodes?.length ? `<div style="font-size:9px;color:var(--red);margin-bottom:6px">IATA: ${slot.delayCodes.map(c=>c+' '+IATA_DELAY_CODES[c]).join(', ')}</div>` : ''}
+      <div class="bay-actions">
+        ${f ? `<button class="bay-btn btn-primary" onclick="assignPersonnelToSlot(${i})" ${slot.running?'disabled':''}>${slot.running ? statusText : '👥 Personel Ata & Operasyonu Başlat'}</button>` : ''}
+        ${f && !slot.running ? `<button class="bay-btn danger" onclick="clearSlot(${i})">Temizle</button>` : ''}
+      </div>
+    `;
+  });
+}
+
+function renderKpiAndFilo() {
+  const grid = document.getElementById('kpi-grid');
+  const filo = document.getElementById('filo-summary');
+  const running = SLOTS.filter(s => s.running || (s.flight && s.elapsed > 0));
+  let kpiHtml = '';
+  running.forEach((slot, i) => {
+    const si = SLOTS.indexOf(slot);
+    const standId = STAND_IDS[si];
+    const targetMin = Math.floor((slot.targetTime || slot.totalTime) / 60);
+    const actualMin = Math.floor(slot.elapsed / 60);
+    const diff = slot.elapsed - (slot.targetTime || slot.totalTime);
+    const eff = slot.targetTime ? Math.round(100 - (diff / slot.targetTime) * 100) : 100;
+    const effStr = diff <= 0 ? `${Math.min(100, 100 + Math.round(-diff/60)*2)}%` : `${Math.max(0, eff)}%`;
+    const bottleneck = getBottleneck(slot);
+    const delayCodesStr = slot.delayCodes?.length ? slot.delayCodes.map(c => `Code ${c}`).join(', ') : '—';
+    kpiHtml += `<div class="kpi-item"><div class="k">Stand ${standId} Turnaround</div><div class="v ${diff>0?'delay':''}">${effStr}</div><div style="font-size:10px">Hedef ${targetMin} dk / Gerçek ${actualMin} dk</div></div>`;
+    kpiHtml += `<div class="kpi-item"><div class="k">Stand ${standId} IATA</div><div class="v ${slot.delayCodes?.length?'delay':''}">${delayCodesStr}</div></div>`;
+    kpiHtml += `<div class="kpi-item"><div class="k">Stand ${standId} Bottleneck</div><div class="v delay">${bottleneck}</div></div>`;
+  });
+  if (!running.length) kpiHtml = '<div class="kpi-item"><div class="k">KPI</div><div class="v">Operasyon bekleniyor</div></div>';
+  grid.innerHTML = kpiHtml || '<div class="kpi-item"><div class="k">KPI</div><div class="v">—</div></div>';
+  filo.innerHTML = SLOTS.map((slot, i) => {
+    const critical = slot.running && slot.elapsed > slot.totalTime;
+    const ok = slot.flight && !slot.running && slot.elapsed > 0 && slot.elapsed <= slot.totalTime;
+    const pct = slot.totalTime ? Math.min(100, Math.round((slot.elapsed / slot.totalTime) * 100)) : 0;
+    return `<div class="filo-stand ${critical?'critical':ok?'ok':''}">
+      <strong>Stand ${STAND_IDS[i]}</strong> ${slot.flight ? slot.flight.callsign + ' · ' + (slot.flight.ac?.label||'?') : 'Boş'}
+      <div style="margin-top:6px;height:4px;background:var(--border);border-radius:2px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${critical?'var(--red)':'var(--cyan)'};transition:width .3s"></div></div>
+      ${slot.crisis?.aog ? '<span class="crisis-badge aog">AOG</span>' : ''}
+    </div>`;
+  }).join('');
+}
+
+// Staj gözlemine dayalı paralel operasyon optimizasyonu — Gantt benzeri ilerleme
+function renderParallelOpsBars() {
+  const panel = document.getElementById('parallel-ops-panel');
+  const barsWrap = document.getElementById('parallel-ops-bars');
+  const slotsWithParallel = SLOTS.map((slot, si) => ({ slot, si })).filter(({ slot }) => {
+    if (!slot.running || !slot.ops?.length) return false;
+    const fuelR = slot.opTimers['fuel']?.state === 'running';
+    const bagR = slot.opTimers['baggage_out']?.state === 'running';
+    const catR = slot.opTimers['catering']?.state === 'running';
+    return fuelR && bagR && catR;
+  });
+  if (!slotsWithParallel.length) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  const cp = getCriticalPathSchedule(slotsWithParallel[0]?.slot?.ops);
+  let html = `<div style="font-size:10px;color:var(--muted);margin-bottom:10px">Kritik Yol: ${cp.criticalPathMin} dk | Paralel Pencere: ${cp.parallelWindow} dk</div>`;
+  slotsWithParallel.forEach(({ slot, si }) => {
+    const fuelOp = slot.ops.find(o => o.id === 'fuel');
+    const bagOp = slot.ops.find(o => o.id === 'baggage_out');
+    const catOp = slot.ops.find(o => o.id === 'catering');
+    const fp = fuelOp && slot.opTimers['fuel'] ? Math.min(100, (slot.opTimers['fuel'].elapsed / (fuelOp.target * 60)) * 100) : 0;
+    const bp = bagOp && slot.opTimers['baggage_out'] ? Math.min(100, (slot.opTimers['baggage_out'].elapsed / (bagOp.target * 60)) * 100) : 0;
+    const catPct = catOp && slot.opTimers['catering'] ? Math.min(100, (slot.opTimers['catering'].elapsed / (catOp.target * 60)) * 100) : 0;
+    html += `<div style="margin-bottom:14px"><div style="font-size:10px;color:var(--cyan);margin-bottom:6px">Stand ${STAND_IDS[si]} — ${slot.flight?.callsign || '—'}</div>
+      <div class="parallel-op-row"><span class="parallel-op-label">🛠 Yakıt (40%)</span><div class="parallel-op-bar-wrap"><div class="parallel-op-bar-fill fuel" style="width:${fp}%"></div></div><span class="parallel-op-pct">${Math.round(fp)}%</span></div>
+      <div class="parallel-op-row"><span class="parallel-op-label">🧳 Bagaj (30%)</span><div class="parallel-op-bar-wrap"><div class="parallel-op-bar-fill baggage" style="width:${bp}%"></div></div><span class="parallel-op-pct">${Math.round(bp)}%</span></div>
+      <div class="parallel-op-row"><span class="parallel-op-label">🧹 Catering (30%)</span><div class="parallel-op-bar-wrap"><div class="parallel-op-bar-fill catering" style="width:${catPct}%"></div></div><span class="parallel-op-pct">${Math.round(catPct)}%</span></div>
+    </div>`;
+  });
+  barsWrap.innerHTML = html;
+}
+
+function renderMultiGantt() {
+  const wrap = document.getElementById('multi-gantt');
+  wrap.innerHTML = SLOTS.map((slot, si) => {
+    if (!slot.flight || !slot.ops.length) return `<div class="mini-gantt"><div class="mini-gantt-header">Stand ${STAND_IDS[si]} — Boş</div></div>`;
+    const effBonus = slot.speedBonus * stationOverdrive;
+    const fastCls = stationOverdrive >= 1.2 ? ' fast-anim' : '';
+    const rows = slot.ops.map(op => {
+      const t = slot.opTimers[op.id] || { elapsed: 0, state: 'wait' };
+      const pct = op.target > 0 ? Math.min(100, (t.elapsed / (op.target*60)) * 100) : 0;
+      const cls = t.state === 'done' ? 'done' : t.state === 'running' ? 'running' : '';
+      return `<div class="mini-gantt-row"><span class="mini-gantt-label">${op.name}</span><div class="gantt-bar-bg"><div class="gantt-bar-fill ${cls}${fastCls}" style="width:${pct}%"></div></div></div>`;
+    }).join('');
+    const doneCount = slot.ops.filter(op => slot.opTimers[op.id]?.state === 'done').length;
+    return `<div class="mini-gantt"><div class="mini-gantt-header">Stand ${STAND_IDS[si]} — ${slot.flight.callsign} (${slot.priority}) | ${doneCount}/${slot.ops.length} tamam</div>${rows}</div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('staff-tech').textContent = `${STAFF_POOL.tech - activeStaff.tech}/${STAFF_POOL.tech}`;
+  document.getElementById('staff-ground').textContent = `${STAFF_POOL.ground - activeStaff.ground}/${STAFF_POOL.ground}`;
+  document.getElementById('staff-clean').textContent = `${STAFF_POOL.clean - activeStaff.clean}/${STAFF_POOL.clean}`;
+  document.getElementById('stat-co2').textContent = co2Saved + ' kg';
+  document.getElementById('stat-cost').textContent = '$' + delayCost;
+}
+
+function tick() {
+  try {
+  globalElapsed++;
+  let anyRunning = false;
+  co2Saved = 0; delayCost = 0;
+  SLOTS.forEach((slot, si) => {
+    if (!slot.running) return;
+    anyRunning = true;
+    slot.elapsed++;
+    const effBonus = slot.speedBonus * stationOverdrive;
+    const fuelRunning = slot.opTimers['fuel']?.state === 'running';
+    const paxInRunning = slot.opTimers['pax_in']?.state === 'running';
+    if (fuelRunning && paxInRunning) {
+      fireBrigadeStandby = true;
+      document.getElementById('safety-alert-banner').style.display = 'block';
+    }
+    if (!slot._crewDelayRolled && slot.elapsed > slot.totalTime * 0.35 && slot.elapsed < slot.totalTime * 0.55 && Math.random() < 0.02) {
+      slot.crisis.crewDelay = true;
+      slot._crewDelayRolled = true;
+    }
+    if (slot.crisis.crewDelay) {
+      slot._crewDelayTicks = (slot._crewDelayTicks || 0) + 1;
+      if (slot._crewDelayTicks === 1) log('KRİZ', `Stand ${STAND_IDS[si]} Uçuş ekibi (Cockpit/Cabin) transferi bekleniyor — Süreç durakladı`, 'warn');
+      if (slot._crewDelayTicks >= 45) { slot.crisis.crewDelay = false; slot._crewDelayTicks = 0; log('KRİZ', `Stand ${STAND_IDS[si]} Ekip transfer tamamlandı.`, 'ok'); }
+    } else slot._crewDelayTicks = 0;
+    const pausedByCrew = slot.crisis.crewDelay && (slot._crewDelayTicks || 0) < 45;
+    const alloc = allocateConcurrentResources(slot);
+    let allDone = !pausedByCrew;
+    slot.ops.forEach(op => {
+      const t = slot.opTimers[op.id];
+      if (t.state === 'running') {
+        if (pausedByCrew) { if (t.state !== 'done') allDone = false; return; }
+        const isPaxIn = op.id === 'pax_in' && op.fuelBlock;
+        if (isPaxIn && fuelRunning) {
+          const maxElapsed = op.target * 60 * 0.5;
+          t.elapsed = Math.min(t.elapsed + effBonus, maxElapsed);
+        } else {
+          let inc = effBonus;
+          if (alloc && op.id === 'fuel') inc *= 1.33;
+          t.elapsed += inc;
+        }
+        if (t.elapsed >= op.target * 60) {
+          t.state = 'done';
+          log('SYSTEM', `Stand ${STAND_IDS[si]} step completed: ${op.name}.`, 'ok');
+          if (op.id === 'baggage_out') slot.opTimers['cleaning'].state = 'running';
+          if (op.id === 'cleaning') { slot.opTimers['baggage_in'].state = 'running'; slot.opTimers['pax_in'].state = 'running'; }
+          if (op.id === 'baggage_in' || op.id === 'pax_in' || op.id === 'fuel') tryStartPushback(slot, si);
+          if (op.id === 'pax_in' && Math.random() < 0.1 && !slot._bagReconTriggered) {
+            slot.crisis.baggageRecon = true;
+            slot._bagReconTriggered = true;
+            slot.totalTime += 90;
+            if (!slot.delayCodes.includes(31)) slot.delayCodes.push(31);
+            log('SYSTEM', `Stand ${STAND_IDS[si]} baggage reconciliation required (+90 sec).`, 'warn');
+          }
+        }
+      }
+      if (t.state !== 'done') allDone = false;
+    });
+    const ac = slot.flight?.ac;
+    if (slot.elapsed > slot.totalTime && ac) {
+      const ds = slot.elapsed - slot.totalTime;
+      slot.delayCost = Math.round(ds * (ac.body === 'wide' ? 2.5 : 0.8));
+      if (fuelRunning && !slot.delayCodes.includes(41)) slot.delayCodes.push(41);
+      if (slot.crisis.baggageRecon && !slot.delayCodes.includes(31)) slot.delayCodes.push(31);
+      if (ds % 30 === 0) log('SYSTEM', `Stand ${STAND_IDS[si]} delay cost reached $${slot.delayCost}.`, 'crit');
+    }
+    if (ac && ac.apu && ac.gpu) slot.co2 = Math.round((ac.apu - ac.gpu) * Math.min(1, slot.elapsed / (slot.totalTime || 1)));
+    co2Saved += slot.co2; delayCost += slot.delayCost;
+    if (allDone && !slot.crisis.aog) {
+      activeStaff.tech -= slot.reqStaff.tech; activeStaff.ground -= slot.reqStaff.ground; activeStaff.clean -= slot.reqStaff.clean;
+      slot.reqStaff = { tech: 0, ground: 0, clean: 0 };
+      slot.running = false;
+      log('SYSTEM', `Stand ${STAND_IDS[si]} turnaround complete for ${slot.flight.callsign}.`, 'ok');
+      showOpSummary(si);
+      const completedCallsign = slot.flight.callsign;
+      slot.flight = null;
+      slot.ops = [];
+      slot.opTimers = {};
+      slot.elapsed = 0;
+      slot.totalTime = 0;
+      slot.targetTime = 0;
+      log('SYSTEM', `${completedCallsign} departed. Stand ${STAND_IDS[si]} now available.`, 'info');
+      manageHoldQueue();
+    } else if (allDone && slot.crisis.aog) {
+      slot.elapsed++;
+      if (slot.elapsed > slot.totalTime + 180) {
+        slot.crisis.aog = null;
+        activeStaff.tech -= slot.reqStaff.tech; activeStaff.ground -= slot.reqStaff.ground; activeStaff.clean -= slot.reqStaff.clean;
+        slot.reqStaff = { tech: 0, ground: 0, clean: 0 };
+        slot.running = false;
+        if (!slot.delayCodes.includes(81)) slot.delayCodes.push(81);
+        log('SYSTEM', `Stand ${STAND_IDS[si]} dispatch release approved after AOG hold.`, 'ok');
+        showOpSummary(si);
+        const completedCallsign = slot.flight.callsign;
+        slot.flight = null;
+        slot.ops = [];
+        slot.opTimers = {};
+        slot.elapsed = 0;
+        slot.totalTime = 0;
+        slot.targetTime = 0;
+        log('SYSTEM', `${completedCallsign} departed after technical hold.`, 'info');
+        manageHoldQueue();
+      }
+    }
+  });
+  const anyFuelPaxOverlap = SLOTS.some(s => s.running && s.opTimers['fuel']?.state === 'running' && s.opTimers['pax_in']?.state === 'running');
+  if (!anyFuelPaxOverlap) { fireBrigadeStandby = false; document.getElementById('safety-alert-banner').style.display = 'none'; }
+  const conflictActive = checkTripleConflict();
+  if (conflictActive) calculateResourceAllocation();
+  checkDelayRisk();
+  renderParallelOpsBars();
+  renderBays(); renderMultiGantt();
+  renderKpiAndFilo();
+  updateTimer();
+  updateStats();
+  if (!anyRunning && timer) { clearInterval(timer); timer = null; fireBrigadeStandby = false; document.querySelector('.container').classList.remove('recovery-active'); document.getElementById('safety-alert-banner').style.display = 'none'; document.getElementById('resource-conflict-banner').style.display = 'none'; document.getElementById('parallel-ops-panel').style.display = 'none'; document.getElementById('delay-alert').style.display = 'none'; document.getElementById('recovery-btn').style.display = 'none'; window._conflictLogged = false; }
+  } catch (err) {
+    log('ERROR', `Tick loop trapped exception: ${err.message}`, 'crit');
+  }
+}
+
+function tryStartPushback(slot, slotIndex) {
+  const push = slot.opTimers['pushback'];
+  if (!push || push.state !== 'wait') return;
+  const fuelDone = slot.opTimers['fuel']?.state === 'done';
+  const baggageInDone = slot.opTimers['baggage_in']?.state === 'done';
+  const paxDone = slot.opTimers['pax_in']?.state === 'done';
+  if (!fuelDone && (baggageInDone || paxDone)) {
+    if (!slot.delayCodes.includes(18)) slot.delayCodes.push(18);
+    log('SAFETY', `Stand ${STAND_IDS[slotIndex]} pushback blocked: fueling not complete.`, 'warn');
+    return;
+  }
+  if (fuelDone && baggageInDone && paxDone) {
+    push.state = 'running';
+    log('SYSTEM', `Stand ${STAND_IDS[slotIndex]} pushback clearance initiated.`, 'info');
+  }
+}
+
+// Staj gözlemlerime dayanarak pik saatlerdeki personel darboğazını yöneten algoritma
+function checkTripleConflict() {
+  const running = SLOTS.map((s, i) => ({ slot: s, idx: i })).filter(x => x.slot.running);
+  if (running.length < 3) {
+    document.getElementById('resource-conflict-banner').style.display = 'none';
+    return false;
+  }
+  const startTimes = running.map(x => x.slot.startTime || 0);
+  const minStart = Math.min(...startTimes);
+  const maxStart = Math.max(...startTimes);
+  if (maxStart - minStart > CONFLICT_WINDOW_SEC) {
+    document.getElementById('resource-conflict-banner').style.display = 'none';
+    return false;
+  }
+  document.getElementById('resource-conflict-banner').style.display = 'block';
+  return true;
+}
+
+function calculateResourceAllocation() {
+  const running = SLOTS.map((s, i) => ({ slot: s, idx: i })).filter(x => x.slot.running);
+  if (running.length < 3) {
+    document.getElementById('resource-conflict-banner').style.display = 'none';
+    running.forEach(x => { if (x.slot.speedBonus < 1) x.slot.speedBonus = 1; });
+    window._conflictLogged = false;
+    return;
+  }
+  // Öncelik 1: Kalkış saati en yakın (kalan süre en az = totalTime - elapsed en küçük)
+  // Öncelik 2: Bağlantılı yolcusu (transferPax) en çok
+  const scored = running.map(({ slot, idx }) => ({
+    slot, idx,
+    remaining: slot.totalTime - slot.elapsed,
+    transferPax: slot.flight?.transferPax ?? 0
+  }));
+  scored.sort((a, b) => {
+    if (a.remaining !== b.remaining) return a.remaining - b.remaining;
+    return (b.transferPax || 0) - (a.transferPax || 0);
+  });
+  scored[0].slot.speedBonus = 1.1;
+  scored[1].slot.speedBonus = 1;
+  scored[2].slot.speedBonus = 0.5;
+  if (!window._conflictLogged) {
+    log('PİK', `Öncelik: ${scored[0].slot.flight?.callsign} > ${scored[1].slot.flight?.callsign} > ${scored[2].slot.flight?.callsign}`, 'warn');
+    window._conflictLogged = true;
+  }
+}
+
+function checkDelayRisk() {
+  const atRisk = SLOTS.some(s => {
+    if (!s.running || !s.totalTime) return false;
+    const pct = (s.elapsed / s.totalTime) * 100;
+    const done = s.ops.filter(op => s.opTimers[op.id]?.state === 'done').length;
+    const comp = s.ops.length ? (done / s.ops.length) * 100 : 0;
+    return pct > 60 && comp < 40;
+  });
+  if (atRisk) {
+    document.getElementById('delay-alert').style.display = 'block';
+    document.getElementById('recovery-btn').style.display = 'block';
+  }
+}
+
+function assignDelayCode(slot) {
+  const diff = slot.elapsed - slot.totalTime;
+  if (diff <= 0 && !slot.crisis.aog) return { code: 'ON-TIME', reason: 'Zamanında' };
+  const codes = slot.delayCodes?.length ? slot.delayCodes : [];
+  if (slot.crisis.aog) codes.push(81);
+  if (codes.length) {
+    const codeStr = [...new Set(codes)].map(c => `${c} (${IATA_DELAY_CODES[c] || 'Delay'})`).join(', ');
+    return { code: codeStr, reason: slot.crisis.aog || 'Gecikme' };
+  }
+  if (windSpeed > 18) return { code: '71 (Weather)', reason: 'Şiddetli Rüzgar/METAR Kısıtı' };
+  if (slot.speedBonus <= 1) return { code: '61 (Ground Handling)', reason: 'Personel Yetersizliği' };
+  return { code: '81 (Technical)', reason: 'Ekipman/Slot Kısıtı' };
+}
+
+function getBottleneck(slot) {
+  if (!slot?.ops?.length) return 'N/A';
+  const ranked = slot.ops.map(op => {
+    const t = slot.opTimers[op.id] || { elapsed: 0 };
+    const targetSec = Math.max(1, op.target * 60);
+    return { op: op.name, ratio: t.elapsed / targetSec };
+  }).sort((a, b) => b.ratio - a.ratio);
+  return ranked[0]?.op || 'N/A';
+}
+
+function triggerRecovery() {
+  if (!SLOTS.some(s => s.running)) return;
+  if (stationOverdrive >= 1.2) return;
+  log('KRİZ', 'General Manager Overdrive: Tüm istasyon verimliliği +20%', 'warn');
+  document.getElementById('delay-alert').innerHTML = '⚡ GENERAL MANAGER OVERRIDE: Tüm Baylar +20% Verimlilik';
+  document.getElementById('delay-alert').style.background = 'rgba(255, 171, 0, 0.2)';
+  document.getElementById('delay-alert').style.borderColor = 'var(--amber)';
+  document.getElementById('delay-alert').style.color = 'var(--amber)';
+  stationOverdrive = 1.2;
+  spawnPersonnel();
+  document.querySelector('.container').classList.add('recovery-active');
+  const btn = document.getElementById('recovery-btn');
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+  btn.style.cursor = 'not-allowed';
+}
+
+function spawnPersonnel() {
+  const container = document.querySelector('.container');
+  const icons = ['👷‍♀️', '👷‍♂️', '👩‍🔧', '👨‍🔧', '👩‍✈️', '👨‍✈️'];
+  for (let i = 0; i < 10; i++) {
+    setTimeout(() => {
+      const person = document.createElement('div');
+      person.className = 'personnel-drop';
+      person.textContent = icons[Math.floor(Math.random() * icons.length)];
+      person.style.left = (Math.random() * 90) + '%';
+      person.style.top = '15%';
+      container.appendChild(person);
+      setTimeout(() => person.remove(), 2500);
+    }, i * 120);
+  }
+}
+
+function resetOps() {
+  clearInterval(timer);
+  timer = null;
+  globalElapsed = 0;
+  delayCost = 0;
+  co2Saved = 0;
+  stationOverdrive = 1;
+  activeStaff = { tech: 0, ground: 0, clean: 0 };
+  SLOTS.forEach((slot, i) => {
+    activeStaff.tech -= slot.reqStaff.tech;
+    activeStaff.ground -= slot.reqStaff.ground;
+    activeStaff.clean -= slot.reqStaff.clean;
+    slot.flight = null;
+    slot.ops = [];
+    slot.opTimers = {};
+    slot.running = false;
+    slot.elapsed = 0;
+    slot.startTime = 0;
+    slot.reqStaff = { tech: 0, ground: 0, clean: 0 };
+    slot.crisis = { aog: null, baggageRecon: false, crewDelay: false };
+    slot.delayCodes = [];
+  });
+  fireBrigadeStandby = false;
+  HOLD_QUEUE.length = 0;
+  HOLD_QUEUE_SET.clear();
+  document.getElementById('weather-alert').style.display = 'none';
+  document.getElementById('safety-alert-banner').style.display = 'none';
+  document.getElementById('resource-conflict-banner').style.display = 'none';
+  document.getElementById('parallel-ops-panel').style.display = 'none';
+  window._conflictLogged = false;
+  document.querySelector('.container').classList.remove('recovery-active');
+  document.getElementById('delay-alert').style.display = 'none';
+  const da = document.getElementById('delay-alert');
+  da.innerHTML = '🚨 KRİTİK GECİKME RİSKİ: Slot Kaybı Olasılığı %75!';
+  da.style.background = da.style.borderColor = da.style.color = '';
+  const rb = document.getElementById('recovery-btn');
+  rb.style.display = 'none';
+  rb.disabled = false;
+  rb.style.opacity = '';
+  rb.style.cursor = '';
+  renderBays();
+  renderMultiGantt();
+  renderTable();
+  updateTimer();
+  updateStats();
+  renderKpiAndFilo();
+  log('SİSTEM', 'Tüm standlar sıfırlandı.', 'warn');
+}
+
+function updateTimer() {
+  const maxElapsed = SLOTS.reduce((m, s) => s.running ? Math.max(m, s.elapsed) : m, 0);
+  const m = Math.floor(maxElapsed / 60);
+  const s = maxElapsed % 60;
+  document.getElementById('timer-display').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  const worst = SLOTS.find(s => s.running && s.elapsed > s.totalTime);
+  document.getElementById('timer-display').style.color = worst ? 'var(--red)' : maxElapsed > 0 ? 'var(--cyan)' : 'var(--muted)';
+}
+
+function log(tag, msg, type) {
+  const box = document.getElementById('log-box');
+  const t = new Date().toLocaleTimeString('tr-TR');
+  const cls = type === 'crit' ? 'color:var(--red)' : type === 'warn' ? 'color:var(--amber)' : type === 'ok' ? 'color:var(--green)' : 'color:var(--cyan2)';
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-time">${t}</span><span class="log-tag" style="${cls}">[SYSTEM]:</span> <span style="color:#a7d2ff">${tag}</span> :: ${msg}`;
+  box.insertBefore(entry, box.firstChild);
+  while (box.children.length > 220) box.removeChild(box.lastChild);
+  box.scrollTop = 0;
+}
+
+function showOpSummary(slotIdx) {
+  const slot = SLOTS[slotIdx];
+  if (!slot || !slot.flight) return;
+  const plannedMin = Math.floor(slot.totalTime / 60);
+  const actualMin = Math.floor(slot.elapsed / 60);
+  const diff = slot.elapsed - slot.totalTime;
+  const diffStr = diff <= 0 ? `${Math.abs(diff)} dk erken` : `${diff} dk gecikme`;
+  const baseScore = 100;
+  const latePenalty = diff > 0 ? Math.min(50, Math.round(slot.delayCost / 5)) : 0;
+  const earlyBonus = diff < 0 ? Math.min(15, Math.round(Math.abs(diff) / 2)) : 0;
+  const bottleneck = getBottleneck(slot);
+  const profitability = Math.max(0, Math.min(115, baseScore - latePenalty + earlyBonus));
+  const delayInfo = assignDelayCode(slot);
+  const delayRow = diff > 0 ? `<div class="op-summary-row"><span class="op-summary-k">IATA Gecikme</span><span class="op-summary-v bad">${delayInfo.code} — ${delayInfo.reason}</span></div>` : '';
+  const entry = document.createElement('div');
+  entry.className = 'op-summary';
+  entry.innerHTML = `
+    <div class="op-summary-title">📊 Stand ${STAND_IDS[slotIdx]} Özeti — ${slot.flight.callsign}</div>
+    <div class="op-summary-row"><span class="op-summary-k">Planlanan</span><span class="op-summary-v">${plannedMin} dk</span></div>
+    <div class="op-summary-row"><span class="op-summary-k">Gerçekleşen</span><span class="op-summary-v">${actualMin} dk</span></div>
+    <div class="op-summary-row"><span class="op-summary-k">Fark</span><span class="op-summary-v ${diff<=0?'good':'bad'}">${diffStr}</span></div>
+    ${delayRow}
+    <div class="op-summary-row"><span class="op-summary-k">CO₂ Tasarrufu</span><span class="op-summary-v good">${slot.co2} kg</span></div>
+    <div class="op-summary-row"><span class="op-summary-k">Bottleneck</span><span class="op-summary-v bad">${bottleneck}</span></div>
+    <div class="op-summary-row"><span class="op-summary-k">Efficiency Score</span><span class="op-summary-v score ${profitability>=80?'good':profitability>=60?'':'bad'}">%${profitability}</span></div>
+  `;
+  document.getElementById('log-box').insertBefore(entry, document.getElementById('log-box').firstChild);
+}
+
+function openSpecsModal() {
+  const modal = document.getElementById('specs-modal');
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+}
+
+function closeSpecsModal() {
+  const modal = document.getElementById('specs-modal');
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('tr-TR');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+log('SYSTEM', 'ECO-Turn v7.0 AOCC-ready simulation initialized.', 'info');
+renderBays();
+renderParallelOpsBars();
+renderMultiGantt();
+fetchFlights();
+setInterval(fetchFlights, 60000);
+</script>
+</body>
+</html>
