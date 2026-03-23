@@ -1,78 +1,70 @@
-# ECO-Turn v7.0  
-## Airport Operations Digital Twin for Turnaround Excellence
+# ECO-Turn v9.0  
+## Intelligent Multi-Slot Airport Operations Digital Twin
 
-**ECO-Turn**, dar gövdeli (LCC) uçak operasyonları için geliştirilmiş, AOCC bakış açısıyla çalışan bir **Digital Twin tabanlı Decision Support System (DSS)** prototipidir.  
-Amaç; turnaround süreçlerinde gecikmeyi azaltmak, kaynak kullanımını optimize etmek ve operasyonel karar kalitesini artırmaktır.
-
----
-
-## Yönetimsel Vizyon (Managerial Vision)
-
-Bu platform, sahadaki operasyonu yalnızca izleyen bir dashboard değil; **planlama, önceliklendirme ve müdahale** yeteneği sunan bir yönetim aracıdır.  
-Model, kriz anlarında (AOG, weather disruption, resource conflict) karar vericilere senaryo-temelli öngörü sağlayarak OTP performansını güçlendirir.
-
-| Yönetimsel Hedef | Karar Mekanizması | Beklenen Etki |
-|---|---|---|
-| Turnaround sürelerini stabilize etmek | Critical Path + Parallel Ops Control | Daha öngörülebilir operasyon akışı |
-| Kaynak darboğazını azaltmak | Dynamic staff allocation & priority logic | Daha dengeli iş gücü kullanımı |
-| Gecikme kök nedenini görünür kılmak | IATA Delay Coding + KPI paneli | Daha hızlı corrective action |
-| Emniyet ve uyum seviyesini artırmak | Safety Logic & rule-based blocks | Risk azaltımı ve standardizasyon |
+**ECO-Turn v9.0**, AOCC perspektifinde tasarlanmış, üç standı eşzamanlı yöneten ve operasyonel karar kalitesini artıran bir **Intelligent Multi-Slot Decision Support System (DSS)** prototipidir.  
+Platform, turnaround yönetimini yalnızca görselleştirmez; aynı zamanda süreç gecikmelerini, darboğazları ve kaynak kullanımını analitik olarak değerlendirir.
 
 ---
 
-## IE & İş Analitiği Çerçevesi
+## Multi-Slot Operational Dashboard
 
-ECO-Turn, Endüstri Mühendisliği prensiplerini operasyonel analitikle birleştirir:
+Sistem artık **Stand 201, 202 ve 203** üzerinde aynı anda (concurrent) operasyon yürütür. Her stand bağımsız bir operasyon hücresi gibi çalışır ve kendi uçuşuna ait canlı durum bilgisini üretir.
 
-| IE Prensibi | Uygulama | Analitik Çıktı |
+| Dashboard Bileşeni | Operasyonel İçerik | Yönetimsel Değer |
 |---|---|---|
-| **Critical Path Analysis (CPA)** | Bağımlı task zincirlerinin sıralanması | Hedef süre sapmalarının erken tespiti |
-| **Bottleneck Analysis** | En yavaşlatıcı adımın otomatik tespiti | Müdahale önceliği ve darboğaz azaltımı |
-| **KPI Dashboard (Efficiency Score)** | Planlanan vs gerçekleşen karşılaştırması | Performans skoru, gecikme maliyeti, trend görünürlüğü |
-| **Resource Optimization** | Teknik/saha/temizlik ekiplerinin dinamik tahsisi | Utilization dengesi ve verim artışı |
+| Stand-based Live Panels | Queue No, route, task progress, slot status | Slot bazlı anlık durum farkındalığı |
+| Concurrent Operation Engine | Fuel, Catering, Baggage, Boarding süreçlerinin eşzamanlı yürütülmesi | Peak-hour performans testi ve kaynak dengesinin görünürlüğü |
+| Slot-level KPI Cards | Efficiency Score + Bottleneck çıktısı | Hızlı corrective action ve önceliklendirme desteği |
 
 ---
 
-## Havacılık Zekası (Aviation Intelligence)
+## Passenger Intelligence (VIP & Transit)
 
-Sistem, IATA standartlarını operasyonel modelin merkezine koyar ve METAR etkisini algoritmik seviyede işler.
+Her uçuş için simülasyon başlangıcında dinamik bir **Pax Profile** üretilir ve operasyon modeline doğrudan etki eder:
 
-### IATA Delay Codes Entegrasyonu
-
-| IATA Code | Kategori | Operasyonel Anlam |
+| Yolcu Segmenti | Modelleme Kuralı | Operasyonel Etki |
 |---|---|---|
-| **18** | Turnaround | Süreç bütününde turnaround kaynaklı gecikme |
-| **41** | Fueling | Yakıt ikmali kaynaklı yavaşlama / gecikme |
-| **61** | Ground Handling | Personel/ekipman darboğazı |
-| **71** | Weather | METAR kaynaklı operasyonel kısıt |
+| VIP Pax | Uçuş bazında rastgele ama mantıklı profil üretimi | VIP varsa Boarding süresi **%10 hızlanır** (priority flow) |
+| VIP Transfer Risk | Rastgele risk senaryosu | VIP aracı gecikirse Boarding süresine **+2 dk** eklenir |
+| Transit Pax | Uçuş bazlı transit yoğunluğu simülasyonu | Transit > 20 ise Baggage Loading süresine **+3 dk Transfer Bagaj** etkisi eklenir |
 
-### METAR Etkisi ve Süreç Mantığı
-- Rüzgar ve hava koşulu etkisi, turnaround süresine **dynamic safety margin** olarak yansıtılır.
-- Olumsuz hava şartlarında algoritma operasyon süresini yeniden ölçeklendirir ve risk görünürlüğünü artırır.
-- Bu sayede planlanan operasyon, yalnızca statik bir takvim değil; koşullara uyarlanabilir bir **decision model** haline gelir.
+Bu yaklaşım, yolcu kompozisyonunun turnaround üzerindeki etkisini nicel bir çerçevede görünür kılar.
 
 ---
 
-## Süreç Optimizasyonu Mimarisi
+## Decision Support System (DSS) Mantığı
 
-| Modül | Fonksiyon | İş Değeri |
+ECO-Turn v9.0, klasik bir animasyon/simülasyon ekranı değil; operasyonel karar süreçlerini destekleyen bir analitik motordur.
+
+| DSS Katmanı | Açıklama | Çıktı |
 |---|---|---|
-| Multi-Stand Orchestration | Eşzamanlı stand yönetimi | Pik saat çakışmalarını yönetme |
-| Priority & Pre-emption Logic | VIP/Transit/Normal önceliklendirme | Kritik uçuşların korunması |
-| Safety Logic | Kritik adım kuralları (örn. fuel tamamlanmadan pushback blokajı) | Emniyet uyumu ve hata önleme |
-| Terminal-style Event Log | [SYSTEM] tabanlı olay akışı | İzlenebilirlik ve denetlenebilirlik |
+| Bottleneck Detection | Süreci yavaşlatan ana operasyon adımının otomatik tespiti | Müdahale önceliği |
+| Efficiency Score Engine | Planlanan vs gerçekleşen performansın skorlanması | Slot bazlı verimlilik puanı |
+| Delay Intelligence | IATA delay pattern ve risk olaylarının izlenmesi | Root-cause görünürlüğü |
+| Alert-driven Logging | Kritik durumlarda karar destek uyarıları üretimi | Operasyon ekibine hızlı aksiyon sinyali |
 
 ---
 
-## Yeşil Operasyonlar (Green Operations)
+## Aviation Intelligence: IATA + METAR Integration
 
-ECO-Turn, çevresel etkiyi karar metriklerine dahil eder:
+Sistem, havacılık operasyon zeka katmanını IATA ve meteorolojik etkilerle modellemektedir.
 
-| Sürdürülebilirlik Alanı | Yaklaşım | Ölçüm |
+| Entegrasyon Alanı | Teknik Yorum | Operasyonel Sonuç |
 |---|---|---|
-| APU -> GPU geçiş etkisi | Enerji kullanım farkının modellenmesi | CO2 tasarrufu (kg) |
-| Operasyonel gecikme azaltımı | Daha kısa turnaround döngüsü | Yakıt/enerji verimliliği katkısı |
-| Süreç disiplininin artırılması | Standartlaştırılmış iş akışı | Dolaylı emisyon azaltımı |
+| IATA Delay Codes (18/41/61/71) | Delay event'lerin standart kodlarla işlenmesi | Uluslararası uyumlu incident analizi |
+| METAR-driven Conditions | Hava koşullarına bağlı duration scaling / safety margin | Daha gerçekçi turnaround tahmini |
+| Event Correlation | Yolcu profili + kaynak yükü + delay sinyallerinin birlikte okunması | Proaktif planlama ve risk azaltımı |
+
+---
+
+## Modern Tech Stack
+
+| Katman | Teknoloji | Not |
+|---|---|---|
+| UI & Interaction | **Vanilla JavaScript** | Lightweight, dependency-free yapı |
+| Process Control | **Async/Timer-based concurrent flow** | Çoklu slot süreçlerinin eşzamanlı yönetimi |
+| Data & Visualization | Native DOM rendering + operational log stream | Gerçek zamanlı durum takibi |
+| UX | Responsive dashboard layout | Desktop ve mobil uyumlu görünüm |
 
 ---
 
@@ -81,10 +73,8 @@ ECO-Turn, çevresel etkiyi karar metriklerine dahil eder:
 Kurulum gerekmez.  
 **Tarayıcıda `index.html` dosyasını açmanız yeterlidir.**
 
-> Proje, platform bağımsız (browser-based) bir simülasyon olarak tasarlanmıştır; Docker veya ek kütüphane bağımlılığı olmadan operasyonel mantığı doğrudan deneyimleme imkanı sunar.
+> Browser-based mimari sayesinde proje, ek kurulum veya harici bağımlılık olmadan doğrudan operasyonel mantığın deneyimlenmesini sağlar.
 
 ---
 
-## Motivation Note
-
-Bu çalışma, Pegasus yer hizmetleri tecrübesi sırasında gözlemlenen operasyonel engelleri yalnızca raporlamak yerine, ölçülebilir ve uygulanabilir bir çözüme dönüştürme iradesiyle geliştirilmiştir. ECO-Turn, sahadaki gerçek karar baskısını analitik disiplinle birleştiren bir **solution-oriented engineering approach** temsil eder.
+> Pegasus yer hizmetleri tecrübesi sırasında gözlemlenen operasyonel engeller, bu projede yalnızca analiz edilmemiş; ölçülebilir ve uygulanabilir bir çözüme dönüştürülmüştür. ECO-Turn v9.0, sahadaki karar baskısını analitik disiplinle birleştiren bir **solution-oriented engineering approach** temsil eder.
